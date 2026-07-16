@@ -19,6 +19,7 @@ MOCK_USER_INPUT = {
 }
 
 
+# r[verifies cfg.setup] r[verifies cfg.host] r[verifies cfg.port] r[verifies cfg.auth]
 async def test_form(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> None:
     """Test we get the form and can create an entry."""
     result = await hass.config_entries.flow.async_init(
@@ -43,6 +44,7 @@ async def test_form(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> None:
     assert len(mock_setup_entry.mock_calls) == 1
 
 
+# r[verifies cfg.test]
 async def test_form_cannot_connect(
     hass: HomeAssistant, mock_setup_entry: AsyncMock
 ) -> None:
@@ -79,6 +81,7 @@ async def test_form_cannot_connect(
     assert len(mock_setup_entry.mock_calls) == 1
 
 
+# r[verifies cfg.unique]
 async def test_form_unique_id(
     hass: HomeAssistant, mock_setup_entry: AsyncMock
 ) -> None:
@@ -107,6 +110,7 @@ async def test_form_unique_id(
     assert result["reason"] == "already_configured"
 
 
+# r[verifies cfg.auth]
 async def test_form_optional_auth(
     hass: HomeAssistant, mock_setup_entry: AsyncMock
 ) -> None:

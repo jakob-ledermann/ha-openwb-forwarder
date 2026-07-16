@@ -9,9 +9,11 @@ from homeassistant.helpers.event import async_track_state_change_event
 
 from .hub import Hub, OpenWBConfigEntry
 
+# r[qs.common-modules]
 _PLATFORMS: list[Platform] = [Platform.SENSOR]
 
 
+# r[cfg.setup] r[qs.runtime-data]
 async def async_setup_entry(hass: HomeAssistant, entry: OpenWBConfigEntry) -> bool:
     """Set up openwb from a config entry."""
     hub_instance = Hub(hass, entry)
@@ -31,6 +33,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenWBConfigEntry) -> bo
                 if entity_id is not None:
                     tracked_entities.add(entity_id)
 
+    # r[fwd.event]
     @callback
     def _state_publisher(evt: Event) -> None:
         """Publish the state of an entity to the MQTT broker."""
@@ -38,6 +41,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenWBConfigEntry) -> bo
         new_state = evt.data["new_state"]
         if new_state is None:
             return
+        # r[fwd.filter]
         if entity_id not in tracked_entities:
             return
         hub_instance.publish_state(entity_id, new_state.state)
@@ -56,6 +60,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenWBConfigEntry) -> bo
     return True
 
 
+# r[ent.cleanup] r[qs.config-entry-unloading]
 async def async_unload_entry(hass: HomeAssistant, entry: OpenWBConfigEntry) -> bool:
     """Unload a config entry."""
     await entry.runtime_data.async_unload()

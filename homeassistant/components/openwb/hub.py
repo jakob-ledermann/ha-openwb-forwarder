@@ -48,6 +48,7 @@ class ForwardedComponent:
         return all(v is not None for v in self.data_points.values())
 
 
+# r[qual.typing]
 class Hub:
     """Manages MQTT connection to OpenWB2 wallbox.
 
@@ -84,6 +85,7 @@ class Hub:
         """Set up the MQTT connection and subscribe to discovery topics."""
         await self._connect_mqtt()
 
+    # r[mqtt.connect]
     async def _connect_mqtt(self) -> None:
         """Connect to the MQTT broker and start the network loop."""
         self._client = mqtt.Client(
@@ -97,6 +99,7 @@ class Hub:
         self._client.on_disconnect = self._on_disconnect
         self._client.on_message = self._on_message
 
+        # r[err.timeout]
         self._client.connect(self._host, self._port)
         self._client.loop_start()
 
@@ -119,10 +122,14 @@ class Hub:
 
         _LOGGER.info("Connected to MQTT broker at %s", self._host)
 
+        # r[disc.device]
         client.subscribe("openWB/system/device/+/config")
+        # r[disc.component]
         client.subscribe("openWB/system/device/+/component/+/config")
+        # r[disc.vehicle]
         client.subscribe("openWB/vehicle/+/soc_module/config")
 
+    # r[mqtt.reconnect]
     @callback
     def _on_disconnect(
         self,
@@ -172,6 +179,7 @@ class Hub:
 
         _LOGGER.debug("Discovered MQTT device %s", device_id)
 
+    # r[disc.pv] r[disc.bat]
     def _handle_component_config(self, topic: str, payload: dict) -> None:
         """Handle component configuration message.
 
@@ -189,6 +197,8 @@ class Hub:
 
         topic_type = "pv" if component_type == "inverter" else component_type
 
+        # r[fwd.pv.power] r[fwd.pv.energy]
+        # r[fwd.bat.power] r[fwd.bat.soc] r[fwd.bat.imported] r[fwd.bat.exported]
         data_points: dict[str, str | None] = {}
         if topic_type == "pv":
             data_points = {
@@ -221,6 +231,7 @@ class Hub:
             component_id,
         )
 
+    # r[disc.vehicle.soc]
     def _handle_vehicle_config(self, topic: str, payload: dict) -> None:
         """Handle vehicle SOC module configuration message.
 
@@ -236,6 +247,7 @@ class Hub:
             )
             return
 
+        # r[fwd.vehicle.soc]
         data_points = {
             f"openWB/set/vehicle/{vehicle_id}/get/soc": None,
         }
@@ -265,6 +277,7 @@ class Hub:
                 if mapped_entity == entity_id:
                     self._client.publish(topic, new_state, qos=1, retain=True)
 
+    # r[mqtt.clean] r[ent.cleanup]
     async def async_unload(self) -> None:
         """Disconnect from MQTT and clean up resources.
 

@@ -19,6 +19,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .hub import Hub, OpenWBConfigEntry
 
+DOMAIN = "openwb"
+
 
 @dataclass(frozen=True, kw_only=True)
 class OpenWBSensorEntityDescription(SensorEntityDescription):
@@ -27,6 +29,7 @@ class OpenWBSensorEntityDescription(SensorEntityDescription):
     value_fn: Callable[[str], float | None]
 
 
+# r[sen.pv] r[sen.unit]
 PV_SENSOR_DESCRIPTIONS: tuple[OpenWBSensorEntityDescription, ...] = (
     OpenWBSensorEntityDescription(
         key="power",
@@ -46,6 +49,7 @@ PV_SENSOR_DESCRIPTIONS: tuple[OpenWBSensorEntityDescription, ...] = (
     ),
 )
 
+# r[sen.bat] r[sen.unit]
 BAT_SENSOR_DESCRIPTIONS: tuple[OpenWBSensorEntityDescription, ...] = (
     OpenWBSensorEntityDescription(
         key="power",
@@ -81,6 +85,7 @@ BAT_SENSOR_DESCRIPTIONS: tuple[OpenWBSensorEntityDescription, ...] = (
     ),
 )
 
+# r[sen.vehicle] r[sen.unit]
 VEHICLE_SENSOR_DESCRIPTIONS: tuple[OpenWBSensorEntityDescription, ...] = (
     OpenWBSensorEntityDescription(
         key="soc",
@@ -99,6 +104,7 @@ SENSOR_DESCRIPTIONS_BY_TYPE: dict[str, tuple[OpenWBSensorEntityDescription, ...]
 }
 
 
+# r[qs.entity-event-setup]
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: OpenWBConfigEntry,
@@ -125,6 +131,7 @@ async def async_setup_entry(
     async_add_entities(entities)
 
 
+# r[qs.has-entity-name]
 class OpenWBSensor(SensorEntity):
     """Representation of an OpenWB sensor entity."""
 
@@ -144,11 +151,13 @@ class OpenWBSensor(SensorEntity):
         self._component_id = component_id
         self.entity_description = description
 
+        # r[sen.unique] r[qs.entity-unique-id]
         self._attr_unique_id = f"openwb_{component_type}_{component_id}_{description.key}"
         self._attr_translation_placeholders = {
             "name": component_name,
         }
 
+        # r[sen.device]
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"{component_type}_{component_id}")},
             name=f"OpenWB {component_type.title()} {component_id}",
@@ -181,6 +190,7 @@ class OpenWBSensor(SensorEntity):
                         return topic
         return None
 
+    # r[qs.entity-event-setup]
     async def async_added_to_hass(self) -> None:
         """Register for state change events."""
         entity_ids = self._get_tracked_entity_ids()
