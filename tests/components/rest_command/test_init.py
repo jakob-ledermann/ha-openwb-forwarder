@@ -5,12 +5,15 @@ from http import HTTPStatus
 from unittest.mock import patch
 
 import aiohttp
+from multidict import CIMultiDict
 import pytest
+from yarl import URL
 
 from homeassistant.components.rest_command import DOMAIN
 from homeassistant.const import (
     CONTENT_TYPE_JSON,
     CONTENT_TYPE_TEXT_PLAIN,
+    HTTP_DIGEST_AUTHENTICATION,
     SERVICE_RELOAD,
 )
 from homeassistant.core import HomeAssistant
@@ -121,6 +124,55 @@ async def test_rest_command_auth(
     await hass.services.async_call(DOMAIN, "auth_test", {}, blocking=True)
 
     assert len(aioclient_mock.mock_calls) == 1
+
+
+@pytest.mark.usefixtures("aioclient_mock")
+async def test_rest_command_digest_auth(
+    hass: HomeAssistant,
+    setup_component: ComponentSetup,
+) -> None:
+    """Call a rest command with HTTP digest authentication."""
+    config = {
+        "digest_auth_test": {
+            "url": TEST_URL,
+            "method": "get",
+            "username": "test_user",
+            "password": "test_pass",
+            "authentication": HTTP_DIGEST_AUTHENTICATION,
+        }
+    }
+
+    await setup_component(config)
+
+    with patch("aiohttp.ClientSession.get") as mock_get:
+
+        async def async_iter_chunks(self, chunk_size: int):
+            yield b"success"
+
+        mock_response = type(
+            "MockResponse",
+            (),
+            {
+                "status": 200,
+                "content_type": "text/plain",
+                "headers": {},
+                "url": TEST_URL,
+                "content": type(
+                    "MockContent", (), {"iter_chunked": async_iter_chunks}
+                )(),
+            },
+        )()
+        mock_get.return_value.__aenter__.return_value = mock_response
+
+        await hass.services.async_call(DOMAIN, "digest_auth_test", {}, blocking=True)
+        await hass.services.async_call(DOMAIN, "digest_auth_test", {}, blocking=True)
+
+        assert len(mock_get.call_args_list) == 2
+        first_middleware = mock_get.call_args_list[0].kwargs["middlewares"][0]
+        second_middleware = mock_get.call_args_list[1].kwargs["middlewares"][0]
+        assert isinstance(first_middleware, aiohttp.DigestAuthMiddleware)
+        assert isinstance(second_middleware, aiohttp.DigestAuthMiddleware)
+        assert first_middleware is not second_middleware
 
 
 async def test_rest_command_form_data(
@@ -318,6 +370,39 @@ async def test_rest_command_get_response_json(
     assert response["headers"] == {"content-type": "application/json"}
 
 
+async def test_rest_command_get_response_multiple_headers(
+    hass: HomeAssistant,
+    setup_component: ComponentSetup,
+    aioclient_mock: AiohttpClientMocker,
+) -> None:
+    """Get rest_command response with multiple headers of the same name."""
+    await setup_component()
+
+    aioclient_mock.get(
+        TEST_URL,
+        content=b"success",
+        headers=CIMultiDict(
+            [
+                ("content-type", "text/plain"),
+                ("set-cookie", "foo=bar; Path=/"),
+                ("set-cookie", "baz=qux; Path=/"),
+            ]
+        ),
+    )
+
+    response = await hass.services.async_call(
+        DOMAIN, "get_test", {}, blocking=True, return_response=True
+    )
+
+    assert len(aioclient_mock.mock_calls) == 1
+    assert response["content"] == "success"
+    assert response["status"] == 200
+    assert response["headers"] == {
+        "content-type": "text/plain",
+        "set-cookie": ["foo=bar; Path=/", "baz=qux; Path=/"],
+    }
+
+
 async def test_rest_command_get_response_malformed_json(
     hass: HomeAssistant,
     setup_component: ComponentSetup,
@@ -405,3 +490,34 @@ async def test_rest_command_response_iter_chunked(
 
         # Verify iter_chunked was called with a chunk size
         assert mock_iter_chunked.called
+
+
+async def test_rest_command_skip_url_encoding(
+    hass: HomeAssistant,
+    setup_component: ComponentSetup,
+    aioclient_mock: AiohttpClientMocker,
+) -> None:
+    """Check URL encoding."""
+    config = {
+        "skip_url_encoding_test": {
+            "url": "0%2C",
+            "method": "get",
+            "skip_url_encoding": True,
+        },
+        "with_url_encoding_test": {
+            "url": "1,",
+            "method": "get",
+        },
+    }
+
+    await setup_component(config)
+
+    aioclient_mock.get(URL("0%2C", encoded=True), content=b"success")
+    aioclient_mock.get(URL("1,"), content=b"success")
+
+    await hass.services.async_call(DOMAIN, "skip_url_encoding_test", {}, blocking=True)
+    await hass.services.async_call(DOMAIN, "with_url_encoding_test", {}, blocking=True)
+
+    assert len(aioclient_mock.mock_calls) == 2
+    assert str(aioclient_mock.mock_calls[0][1]) == "0%2C"
+    assert str(aioclient_mock.mock_calls[1][1]) == "1,"

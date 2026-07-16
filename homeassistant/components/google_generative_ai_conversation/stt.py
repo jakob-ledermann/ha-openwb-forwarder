@@ -1,24 +1,18 @@
 """Speech to text support for Google Generative AI."""
 
-from __future__ import annotations
-
 from collections.abc import AsyncIterable
+from typing import override
 
 from google.genai.errors import APIError, ClientError
 from google.genai.types import Part
 
 from homeassistant.components import stt
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
+from homeassistant.const import CONF_PROMPT
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import (
-    CONF_CHAT_MODEL,
-    CONF_PROMPT,
-    DEFAULT_STT_PROMPT,
-    LOGGER,
-    RECOMMENDED_STT_MODEL,
-)
+from .const import CONF_CHAT_MODEL, DEFAULT_STT_PROMPT, LOGGER, RECOMMENDED_STT_MODEL
 from .entity import GoogleGenerativeAILLMBaseEntity
 from .helpers import convert_to_wav
 
@@ -49,107 +43,56 @@ class GoogleGenerativeAISttEntity(
         super().__init__(config_entry, subentry, RECOMMENDED_STT_MODEL)
 
     @property
+    @override
     def supported_languages(self) -> list[str]:
         """Return a list of supported languages."""
         return [
             "af-ZA",
-            "sq-AL",
             "am-ET",
-            "ar-DZ",
+            "ar-AE",
             "ar-BH",
+            "ar-DZ",
             "ar-EG",
-            "ar-IQ",
             "ar-IL",
+            "ar-IQ",
             "ar-JO",
             "ar-KW",
             "ar-LB",
             "ar-MA",
             "ar-OM",
+            "ar-PS",
             "ar-QA",
             "ar-SA",
-            "ar-PS",
             "ar-TN",
-            "ar-AE",
             "ar-YE",
-            "hy-AM",
             "az-AZ",
-            "eu-ES",
+            "bg-BG",
             "bn-BD",
             "bn-IN",
             "bs-BA",
-            "bg-BG",
-            "my-MM",
             "ca-ES",
-            "zh-CN",
-            "zh-TW",
-            "hr-HR",
             "cs-CZ",
             "da-DK",
-            "nl-BE",
-            "nl-NL",
+            "de-AT",
+            "de-CH",
+            "de-DE",
+            "el-GR",
             "en-AU",
             "en-CA",
+            "en-GB",
             "en-GH",
             "en-HK",
-            "en-IN",
             "en-IE",
+            "en-IN",
             "en-KE",
-            "en-NZ",
             "en-NG",
-            "en-PK",
+            "en-NZ",
             "en-PH",
+            "en-PK",
             "en-SG",
-            "en-ZA",
             "en-TZ",
-            "en-GB",
             "en-US",
-            "et-EE",
-            "fil-PH",
-            "fi-FI",
-            "fr-BE",
-            "fr-CA",
-            "fr-FR",
-            "fr-CH",
-            "gl-ES",
-            "ka-GE",
-            "de-AT",
-            "de-DE",
-            "de-CH",
-            "el-GR",
-            "gu-IN",
-            "iw-IL",
-            "hi-IN",
-            "hu-HU",
-            "is-IS",
-            "id-ID",
-            "it-IT",
-            "it-CH",
-            "ja-JP",
-            "jv-ID",
-            "kn-IN",
-            "kk-KZ",
-            "km-KH",
-            "ko-KR",
-            "lo-LA",
-            "lv-LV",
-            "lt-LT",
-            "mk-MK",
-            "ms-MY",
-            "ml-IN",
-            "mr-IN",
-            "mn-MN",
-            "ne-NP",
-            "no-NO",
-            "fa-IR",
-            "pl-PL",
-            "pt-BR",
-            "pt-PT",
-            "ro-RO",
-            "ru-RU",
-            "sr-RS",
-            "si-LK",
-            "sk-SK",
-            "sl-SI",
+            "en-ZA",
             "es-AR",
             "es-BO",
             "es-CL",
@@ -157,27 +100,81 @@ class GoogleGenerativeAISttEntity(
             "es-CR",
             "es-DO",
             "es-EC",
-            "es-SV",
+            "es-ES",
             "es-GT",
             "es-HN",
             "es-MX",
             "es-NI",
             "es-PA",
-            "es-PY",
             "es-PE",
             "es-PR",
-            "es-ES",
+            "es-PY",
+            "es-SV",
             "es-US",
             "es-UY",
             "es-VE",
+            "et-EE",
+            "eu-ES",
+            "fa-IR",
+            "fi-FI",
+            "fil-PH",
+            "fr-BE",
+            "fr-CA",
+            "fr-CH",
+            "fr-FR",
+            "ga-IE",
+            "gl-ES",
+            "gu-IN",
+            "he-IL",
+            "hi-IN",
+            "hr-HR",
+            "hu-HU",
+            "hy-AM",
+            "id-ID",
+            "is-IS",
+            "it-CH",
+            "it-IT",
+            "iw-IL",
+            "ja-JP",
+            "jv-ID",
+            "ka-GE",
+            "kk-KZ",
+            "km-KH",
+            "kn-IN",
+            "ko-KR",
+            "lb-LU",
+            "lo-LA",
+            "lt-LT",
+            "lv-LV",
+            "mk-MK",
+            "ml-IN",
+            "mn-MN",
+            "mr-IN",
+            "ms-MY",
+            "my-MM",
+            "nb-NO",
+            "ne-NP",
+            "nl-BE",
+            "nl-NL",
+            "no-NO",
+            "pl-PL",
+            "pt-BR",
+            "pt-PT",
+            "ro-RO",
+            "ru-RU",
+            "si-LK",
+            "sk-SK",
+            "sl-SI",
+            "sq-AL",
+            "sr-RS",
             "su-ID",
+            "sv-SE",
             "sw-KE",
             "sw-TZ",
-            "sv-SE",
             "ta-IN",
+            "ta-LK",
             "ta-MY",
             "ta-SG",
-            "ta-LK",
             "te-IN",
             "th-TH",
             "tr-TR",
@@ -186,37 +183,48 @@ class GoogleGenerativeAISttEntity(
             "ur-PK",
             "uz-UZ",
             "vi-VN",
+            "zh-CN",
+            "zh-HK",
+            "zh-TW",
             "zu-ZA",
         ]
 
     @property
+    @override
     def supported_formats(self) -> list[stt.AudioFormats]:
         """Return a list of supported formats."""
         # https://ai.google.dev/gemini-api/docs/audio#supported-formats
         return [stt.AudioFormats.WAV, stt.AudioFormats.OGG]
 
     @property
+    @override
     def supported_codecs(self) -> list[stt.AudioCodecs]:
         """Return a list of supported codecs."""
         return [stt.AudioCodecs.PCM, stt.AudioCodecs.OPUS]
 
     @property
+    @override
     def supported_bit_rates(self) -> list[stt.AudioBitRates]:
         """Return a list of supported bit rates."""
         return [stt.AudioBitRates.BITRATE_16]
 
     @property
+    @override
     def supported_sample_rates(self) -> list[stt.AudioSampleRates]:
         """Return a list of supported sample rates."""
         return [stt.AudioSampleRates.SAMPLERATE_16000]
 
     @property
+    @override
     def supported_channels(self) -> list[stt.AudioChannels]:
         """Return a list of supported channels."""
-        # Per https://ai.google.dev/gemini-api/docs/audio
-        # If the audio source contains multiple channels, Gemini combines those channels into a single channel.
+        # Per
+        # https://ai.google.dev/gemini-api/docs/audio
+        # If the audio source contains multiple channels,
+        # Gemini combines those channels into a single channel.
         return [stt.AudioChannels.CHANNEL_MONO]
 
+    @override
     async def async_process_audio_stream(
         self, metadata: stt.SpeechMetadata, stream: AsyncIterable[bytes]
     ) -> stt.SpeechResult:
@@ -230,11 +238,19 @@ class GoogleGenerativeAISttEntity(
                 f"audio/L{metadata.bit_rate.value};rate={metadata.sample_rate.value}",
             )
 
+        prompt = self.subentry.data.get(CONF_PROMPT, DEFAULT_STT_PROMPT)
+        if metadata.language:
+            prompt = (
+                f"{prompt}\n"
+                f"The spoken language is {metadata.language}. "
+                f"Transcribe in that language."
+            )
+
         try:
             response = await self._genai_client.aio.models.generate_content(
                 model=self.subentry.data.get(CONF_CHAT_MODEL, RECOMMENDED_STT_MODEL),
                 contents=[
-                    self.subentry.data.get(CONF_PROMPT, DEFAULT_STT_PROMPT),
+                    prompt,
                     Part.from_bytes(
                         data=audio_data,
                         mime_type=f"audio/{metadata.format.value}",

@@ -1,10 +1,8 @@
 """Component providing support for Reolink number entities."""
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, override
 
 from reolink_aio.api import Chime, Host
 
@@ -14,7 +12,7 @@ from homeassistant.components.number import (
     NumberEntityDescription,
     NumberMode,
 )
-from homeassistant.const import EntityCategory, UnitOfTime
+from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -23,6 +21,7 @@ from .entity import (
     ReolinkChannelEntityDescription,
     ReolinkChimeCoordinatorEntity,
     ReolinkChimeEntityDescription,
+    ReolinkHostChimeCoordinatorEntity,
     ReolinkHostCoordinatorEntity,
     ReolinkHostEntityDescription,
 )
@@ -86,11 +85,12 @@ NUMBER_ENTITIES = (
     ReolinkNumberEntityDescription(
         key="zoom",
         cmd_key="GetZoomFocus",
+        cmd_id=294,
         translation_key="zoom",
         mode=NumberMode.SLIDER,
         native_step=1,
-        get_min_value=lambda api, ch: api.zoom_range(ch)["zoom"]["pos"]["min"],
-        get_max_value=lambda api, ch: api.zoom_range(ch)["zoom"]["pos"]["max"],
+        get_min_value=lambda api, ch: api.zoom_range(ch)["zoom"]["min"],
+        get_max_value=lambda api, ch: api.zoom_range(ch)["zoom"]["max"],
         supported=lambda api, ch: api.supported(ch, "zoom"),
         value=lambda api, ch: api.get_zoom(ch),
         method=lambda api, ch, value: api.set_zoom(ch, int(value)),
@@ -98,11 +98,12 @@ NUMBER_ENTITIES = (
     ReolinkNumberEntityDescription(
         key="focus",
         cmd_key="GetZoomFocus",
+        cmd_id=294,
         translation_key="focus",
         mode=NumberMode.SLIDER,
         native_step=1,
-        get_min_value=lambda api, ch: api.zoom_range(ch)["focus"]["pos"]["min"],
-        get_max_value=lambda api, ch: api.zoom_range(ch)["focus"]["pos"]["max"],
+        get_min_value=lambda api, ch: api.zoom_range(ch)["focus"]["min"],
+        get_max_value=lambda api, ch: api.zoom_range(ch)["focus"]["max"],
         supported=lambda api, ch: api.supported(ch, "focus"),
         value=lambda api, ch: api.get_focus(ch),
         method=lambda api, ch, value: api.set_focus(ch, int(value)),
@@ -116,12 +117,29 @@ NUMBER_ENTITIES = (
         cmd_id=[289, 438],
         translation_key="floodlight_brightness",
         entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
         native_step=1,
         native_min_value=1,
         native_max_value=100,
         supported=lambda api, ch: api.supported(ch, "floodLight"),
         value=lambda api, ch: api.whiteled_brightness(ch),
         method=lambda api, ch, value: api.set_whiteled(ch, brightness=int(value)),
+    ),
+    ReolinkNumberEntityDescription(
+        key="floodlight_event_brightness",
+        cmd_key="GetWhiteLed",
+        cmd_id=[289, 438],
+        translation_key="floodlight_event_brightness",
+        entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
+        native_step=1,
+        native_min_value=1,
+        native_max_value=100,
+        supported=lambda api, ch: api.supported(ch, "floodlight_event"),
+        value=lambda api, ch: api.whiteled_event_brightness(ch),
+        method=lambda api, ch, value: api.baichuan.set_floodlight(
+            ch, event_brightness=int(value)
+        ),
     ),
     ReolinkNumberEntityDescription(
         key="ir_brightness",
@@ -133,14 +151,51 @@ NUMBER_ENTITIES = (
         native_max_value=100,
         supported=lambda api, ch: api.supported(ch, "ir_brightness"),
         value=lambda api, ch: api.baichuan.ir_brightness(ch),
-        method=lambda api, ch, value: (
-            api.baichuan.set_status_led(ch, ir_brightness=int(value))
+        method=lambda api, ch, value: api.baichuan.set_status_led(
+            ch, ir_brightness=int(value)
+        ),
+    ),
+    ReolinkNumberEntityDescription(
+        key="floodlight_event_on_time",
+        cmd_key="GetWhiteLed",
+        cmd_id=[289, 438],
+        translation_key="floodlight_event_on_time",
+        entity_category=EntityCategory.CONFIG,
+        device_class=NumberDeviceClass.DURATION,
+        entity_registry_enabled_default=False,
+        native_step=1,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        native_min_value=30,
+        native_max_value=900,
+        supported=lambda api, ch: api.supported(ch, "floodlight_event"),
+        value=lambda api, ch: api.whiteled_event_on_time(ch),
+        method=lambda api, ch, value: api.baichuan.set_floodlight(
+            ch, event_on_time=int(value)
+        ),
+    ),
+    ReolinkNumberEntityDescription(
+        key="floodlight_event_flash_time",
+        cmd_key="GetWhiteLed",
+        cmd_id=[289, 438],
+        translation_key="floodlight_event_flash_time",
+        entity_category=EntityCategory.CONFIG,
+        device_class=NumberDeviceClass.DURATION,
+        entity_registry_enabled_default=False,
+        native_step=1,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        native_min_value=10,
+        native_max_value=30,
+        supported=lambda api, ch: api.supported(ch, "floodlight_event"),
+        value=lambda api, ch: api.whiteled_event_flash_time(ch),
+        method=lambda api, ch, value: api.baichuan.set_floodlight(
+            ch, event_flash_time=int(value)
         ),
     ),
     ReolinkNumberEntityDescription(
         key="volume",
         cmd_key="GetAudioCfg",
         translation_key="volume",
+        cmd_id=264,
         entity_category=EntityCategory.CONFIG,
         native_step=1,
         native_min_value=0,
@@ -148,6 +203,45 @@ NUMBER_ENTITIES = (
         supported=lambda api, ch: api.supported(ch, "volume"),
         value=lambda api, ch: api.volume(ch),
         method=lambda api, ch, value: api.set_volume(ch, volume=int(value)),
+    ),
+    ReolinkNumberEntityDescription(
+        key="volume_speak",
+        cmd_key="GetAudioCfg",
+        cmd_id=264,
+        translation_key="volume_speak",
+        entity_category=EntityCategory.CONFIG,
+        native_step=1,
+        native_min_value=0,
+        native_max_value=100,
+        supported=lambda api, ch: api.supported(ch, "volume_speak"),
+        value=lambda api, ch: api.volume_speak(ch),
+        method=lambda api, ch, value: api.set_volume(ch, volume_speak=int(value)),
+    ),
+    ReolinkNumberEntityDescription(
+        key="volume_doorbell",
+        cmd_key="GetAudioCfg",
+        cmd_id=264,
+        translation_key="volume_doorbell",
+        entity_category=EntityCategory.CONFIG,
+        native_step=1,
+        native_min_value=0,
+        native_max_value=100,
+        supported=lambda api, ch: api.supported(ch, "volume_doorbell"),
+        value=lambda api, ch: api.volume_doorbell(ch),
+        method=lambda api, ch, value: api.set_volume(ch, volume_doorbell=int(value)),
+    ),
+    ReolinkNumberEntityDescription(
+        key="audio_noise_reduction",
+        cmd_key="439",
+        translation_key="audio_noise_reduction",
+        entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
+        native_step=1,
+        native_min_value=0,
+        native_max_value=5,
+        supported=lambda api, ch: api.supported(ch, "noise_reduction"),
+        value=lambda api, ch: api.baichuan.audio_noise_reduction(ch),
+        method=lambda api, ch, value: api.baichuan.SetAudioNoise(ch, int(value)),
     ),
     ReolinkNumberEntityDescription(
         key="guard_return_time",
@@ -178,6 +272,7 @@ NUMBER_ENTITIES = (
     ReolinkNumberEntityDescription(
         key="pir_sensitivity",
         cmd_key="GetPirInfo",
+        cmd_id=212,
         translation_key="pir_sensitivity",
         entity_category=EntityCategory.CONFIG,
         native_step=1,
@@ -188,8 +283,25 @@ NUMBER_ENTITIES = (
         method=lambda api, ch, value: api.set_pir(ch, sensitivity=int(value)),
     ),
     ReolinkNumberEntityDescription(
+        key="pir_interval",
+        cmd_key="GetPirInfo",
+        cmd_id=212,
+        translation_key="pir_interval",
+        entity_category=EntityCategory.CONFIG,
+        device_class=NumberDeviceClass.DURATION,
+        entity_registry_enabled_default=False,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        native_step=1,
+        native_min_value=5,
+        native_max_value=120,
+        supported=lambda api, ch: api.supported(ch, "PIR_interval"),
+        value=lambda api, ch: api.pir_interval(ch),
+        method=lambda api, ch, value: api.set_pir(ch, interval=int(value)),
+    ),
+    ReolinkNumberEntityDescription(
         key="ai_face_sensititvity",
         cmd_key="GetAiAlarm",
+        cmd_id=342,
         translation_key="ai_face_sensitivity",
         entity_category=EntityCategory.CONFIG,
         native_step=1,
@@ -204,6 +316,7 @@ NUMBER_ENTITIES = (
     ReolinkNumberEntityDescription(
         key="ai_person_sensititvity",
         cmd_key="GetAiAlarm",
+        cmd_id=342,
         translation_key="ai_person_sensitivity",
         entity_category=EntityCategory.CONFIG,
         native_step=1,
@@ -218,6 +331,7 @@ NUMBER_ENTITIES = (
     ReolinkNumberEntityDescription(
         key="ai_vehicle_sensititvity",
         cmd_key="GetAiAlarm",
+        cmd_id=342,
         translation_key="ai_vehicle_sensitivity",
         entity_category=EntityCategory.CONFIG,
         native_step=1,
@@ -230,8 +344,27 @@ NUMBER_ENTITIES = (
         method=lambda api, ch, value: api.set_ai_sensitivity(ch, int(value), "vehicle"),
     ),
     ReolinkNumberEntityDescription(
+        key="ai_non_motor_vehicle_sensitivity",
+        cmd_key="GetAiAlarm",
+        cmd_id=342,
+        translation_key="ai_non_motor_vehicle_sensitivity",
+        entity_category=EntityCategory.CONFIG,
+        native_step=1,
+        native_min_value=0,
+        native_max_value=100,
+        supported=lambda api, ch: (
+            api.supported(ch, "ai_sensitivity")
+            and api.supported(ch, "ai_non-motor vehicle")
+        ),
+        value=lambda api, ch: api.ai_sensitivity(ch, "non-motor vehicle"),
+        method=lambda api, ch, value: api.set_ai_sensitivity(
+            ch, int(value), "non-motor vehicle"
+        ),
+    ),
+    ReolinkNumberEntityDescription(
         key="ai_package_sensititvity",
         cmd_key="GetAiAlarm",
+        cmd_id=342,
         translation_key="ai_package_sensitivity",
         entity_category=EntityCategory.CONFIG,
         native_step=1,
@@ -246,6 +379,7 @@ NUMBER_ENTITIES = (
     ReolinkNumberEntityDescription(
         key="ai_pet_sensititvity",
         cmd_key="GetAiAlarm",
+        cmd_id=342,
         translation_key="ai_pet_sensitivity",
         entity_category=EntityCategory.CONFIG,
         native_step=1,
@@ -262,6 +396,7 @@ NUMBER_ENTITIES = (
     ReolinkNumberEntityDescription(
         key="ai_pet_sensititvity",
         cmd_key="GetAiAlarm",
+        cmd_id=342,
         translation_key="ai_animal_sensitivity",
         entity_category=EntityCategory.CONFIG,
         native_step=1,
@@ -288,6 +423,7 @@ NUMBER_ENTITIES = (
     ReolinkNumberEntityDescription(
         key="ai_face_delay",
         cmd_key="GetAiAlarm",
+        cmd_id=342,
         translation_key="ai_face_delay",
         entity_category=EntityCategory.CONFIG,
         device_class=NumberDeviceClass.DURATION,
@@ -305,6 +441,7 @@ NUMBER_ENTITIES = (
     ReolinkNumberEntityDescription(
         key="ai_person_delay",
         cmd_key="GetAiAlarm",
+        cmd_id=342,
         translation_key="ai_person_delay",
         entity_category=EntityCategory.CONFIG,
         device_class=NumberDeviceClass.DURATION,
@@ -320,8 +457,29 @@ NUMBER_ENTITIES = (
         method=lambda api, ch, value: api.set_ai_delay(ch, int(value), "people"),
     ),
     ReolinkNumberEntityDescription(
+        key="ai_non_motor_vehicle_delay",
+        cmd_key="GetAiAlarm",
+        cmd_id=342,
+        translation_key="ai_non_motor_vehicle_delay",
+        entity_category=EntityCategory.CONFIG,
+        device_class=NumberDeviceClass.DURATION,
+        entity_registry_enabled_default=False,
+        native_step=1,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        native_min_value=0,
+        native_max_value=8,
+        supported=lambda api, ch: (
+            api.supported(ch, "ai_delay") and api.supported(ch, "ai_non-motor vehicle")
+        ),
+        value=lambda api, ch: api.ai_delay(ch, "non-motor vehicle"),
+        method=lambda api, ch, value: api.set_ai_delay(
+            ch, int(value), "non-motor vehicle"
+        ),
+    ),
+    ReolinkNumberEntityDescription(
         key="ai_vehicle_delay",
         cmd_key="GetAiAlarm",
+        cmd_id=342,
         translation_key="ai_vehicle_delay",
         entity_category=EntityCategory.CONFIG,
         device_class=NumberDeviceClass.DURATION,
@@ -339,6 +497,7 @@ NUMBER_ENTITIES = (
     ReolinkNumberEntityDescription(
         key="ai_package_delay",
         cmd_key="GetAiAlarm",
+        cmd_id=342,
         translation_key="ai_package_delay",
         entity_category=EntityCategory.CONFIG,
         device_class=NumberDeviceClass.DURATION,
@@ -356,6 +515,7 @@ NUMBER_ENTITIES = (
     ReolinkNumberEntityDescription(
         key="ai_pet_delay",
         cmd_key="GetAiAlarm",
+        cmd_id=342,
         translation_key="ai_pet_delay",
         entity_category=EntityCategory.CONFIG,
         device_class=NumberDeviceClass.DURATION,
@@ -375,6 +535,7 @@ NUMBER_ENTITIES = (
     ReolinkNumberEntityDescription(
         key="ai_pet_delay",
         cmd_key="GetAiAlarm",
+        cmd_id=342,
         translation_key="ai_animal_delay",
         entity_category=EntityCategory.CONFIG,
         device_class=NumberDeviceClass.DURATION,
@@ -407,8 +568,8 @@ NUMBER_ENTITIES = (
         key="auto_track_limit_left",
         cmd_key="GetPtzTraceSection",
         translation_key="auto_track_limit_left",
-        mode=NumberMode.SLIDER,
         entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
         native_step=1,
         native_min_value=-1,
         native_max_value=2700,
@@ -420,8 +581,8 @@ NUMBER_ENTITIES = (
         key="auto_track_limit_right",
         cmd_key="GetPtzTraceSection",
         translation_key="auto_track_limit_right",
-        mode=NumberMode.SLIDER,
         entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
         native_step=1,
         native_min_value=-1,
         native_max_value=2700,
@@ -435,6 +596,7 @@ NUMBER_ENTITIES = (
         translation_key="auto_track_disappear_time",
         entity_category=EntityCategory.CONFIG,
         device_class=NumberDeviceClass.DURATION,
+        entity_registry_enabled_default=False,
         native_step=1,
         native_unit_of_measurement=UnitOfTime.SECONDS,
         native_min_value=1,
@@ -451,6 +613,7 @@ NUMBER_ENTITIES = (
         translation_key="auto_track_stop_time",
         entity_category=EntityCategory.CONFIG,
         device_class=NumberDeviceClass.DURATION,
+        entity_registry_enabled_default=False,
         native_step=1,
         native_unit_of_measurement=UnitOfTime.SECONDS,
         native_min_value=1,
@@ -475,7 +638,7 @@ NUMBER_ENTITIES = (
     ReolinkNumberEntityDescription(
         key="image_brightness",
         cmd_key="GetImage",
-        cmd_id=26,
+        cmd_id=[26, 78],
         translation_key="image_brightness",
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
@@ -489,7 +652,7 @@ NUMBER_ENTITIES = (
     ReolinkNumberEntityDescription(
         key="image_contrast",
         cmd_key="GetImage",
-        cmd_id=26,
+        cmd_id=[26, 78],
         translation_key="image_contrast",
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
@@ -503,7 +666,7 @@ NUMBER_ENTITIES = (
     ReolinkNumberEntityDescription(
         key="image_saturation",
         cmd_key="GetImage",
-        cmd_id=26,
+        cmd_id=[26, 78],
         translation_key="image_saturation",
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
@@ -517,7 +680,7 @@ NUMBER_ENTITIES = (
     ReolinkNumberEntityDescription(
         key="image_sharpness",
         cmd_key="GetImage",
-        cmd_id=26,
+        cmd_id=[26, 78],
         translation_key="image_sharpness",
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
@@ -531,7 +694,7 @@ NUMBER_ENTITIES = (
     ReolinkNumberEntityDescription(
         key="image_hue",
         cmd_key="GetImage",
-        cmd_id=26,
+        cmd_id=[26, 78],
         translation_key="image_hue",
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
@@ -541,6 +704,38 @@ NUMBER_ENTITIES = (
         supported=lambda api, ch: api.supported(ch, "isp_hue"),
         value=lambda api, ch: api.image_hue(ch),
         method=lambda api, ch, value: api.set_image(ch, hue=int(value)),
+    ),
+    ReolinkNumberEntityDescription(
+        key="pre_record_time",
+        cmd_key="594",
+        translation_key="pre_record_time",
+        entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
+        native_step=1,
+        native_min_value=2,
+        native_max_value=10,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        supported=lambda api, ch: api.supported(ch, "pre_record"),
+        value=lambda api, ch: api.baichuan.pre_record_time(ch),
+        method=lambda api, ch, value: api.baichuan.set_pre_recording(
+            ch, time=int(value)
+        ),
+    ),
+    ReolinkNumberEntityDescription(
+        key="pre_record_battery_stop",
+        cmd_key="594",
+        translation_key="pre_record_battery_stop",
+        entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
+        native_step=1,
+        native_min_value=10,
+        native_max_value=80,
+        native_unit_of_measurement=PERCENTAGE,
+        supported=lambda api, ch: api.supported(ch, "pre_record"),
+        value=lambda api, ch: api.baichuan.pre_record_battery_stop(ch),
+        method=lambda api, ch, value: api.baichuan.set_pre_recording(
+            ch, battery_stop=int(value)
+        ),
     ),
 )
 
@@ -556,8 +751,8 @@ SMART_AI_NUMBER_ENTITIES = (
         native_min_value=0,
         native_max_value=100,
         supported=lambda api, ch: api.supported(ch, "ai_crossline"),
-        value=lambda api, ch, loc: (
-            api.baichuan.smart_ai_sensitivity(ch, "crossline", loc)
+        value=lambda api, ch, loc: api.baichuan.smart_ai_sensitivity(
+            ch, "crossline", loc
         ),
         method=lambda api, ch, loc, value: api.baichuan.set_smart_ai(
             ch, "crossline", loc, sensitivity=int(value)
@@ -574,8 +769,8 @@ SMART_AI_NUMBER_ENTITIES = (
         native_min_value=0,
         native_max_value=100,
         supported=lambda api, ch: api.supported(ch, "ai_intrusion"),
-        value=lambda api, ch, loc: (
-            api.baichuan.smart_ai_sensitivity(ch, "intrusion", loc)
+        value=lambda api, ch, loc: api.baichuan.smart_ai_sensitivity(
+            ch, "intrusion", loc
         ),
         method=lambda api, ch, loc, value: api.baichuan.set_smart_ai(
             ch, "intrusion", loc, sensitivity=int(value)
@@ -592,8 +787,8 @@ SMART_AI_NUMBER_ENTITIES = (
         native_min_value=0,
         native_max_value=100,
         supported=lambda api, ch: api.supported(ch, "ai_linger"),
-        value=lambda api, ch, loc: (
-            api.baichuan.smart_ai_sensitivity(ch, "loitering", loc)
+        value=lambda api, ch, loc: api.baichuan.smart_ai_sensitivity(
+            ch, "loitering", loc
         ),
         method=lambda api, ch, loc, value: api.baichuan.set_smart_ai(
             ch, "loitering", loc, sensitivity=int(value)
@@ -610,9 +805,7 @@ SMART_AI_NUMBER_ENTITIES = (
         native_min_value=0,
         native_max_value=100,
         supported=lambda api, ch: api.supported(ch, "ai_forgotten_item"),
-        value=lambda api, ch, loc: (
-            api.baichuan.smart_ai_sensitivity(ch, "legacy", loc)
-        ),
+        value=lambda api, ch, loc: api.baichuan.smart_ai_sensitivity(ch, "legacy", loc),
         method=lambda api, ch, loc, value: api.baichuan.set_smart_ai(
             ch, "legacy", loc, sensitivity=int(value)
         ),
@@ -745,6 +938,19 @@ CHIME_NUMBER_ENTITIES = (
         value=lambda chime: chime.volume,
         method=lambda chime, value: chime.set_option(volume=int(value)),
     ),
+    ReolinkChimeNumberEntityDescription(
+        key="silent_time",
+        cmd_key="609",
+        translation_key="silent_time",
+        entity_category=EntityCategory.CONFIG,
+        device_class=NumberDeviceClass.DURATION,
+        native_step=1,
+        native_min_value=0,
+        native_max_value=720,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        value=lambda chime: int(chime.silent_time / 60),
+        method=lambda chime, value: chime.set_silent_time(time=int(value * 60)),
+    ),
 )
 
 
@@ -781,6 +987,13 @@ async def async_setup_entry(
         ReolinkChimeNumberEntity(reolink_data, chime, entity_description)
         for entity_description in CHIME_NUMBER_ENTITIES
         for chime in api.chime_list
+        if chime.channel is not None
+    )
+    entities.extend(
+        ReolinkHostChimeNumberEntity(reolink_data, chime, entity_description)
+        for entity_description in CHIME_NUMBER_ENTITIES
+        for chime in api.chime_list
+        if chime.channel is None
     )
     async_add_entities(entities)
 
@@ -811,11 +1024,13 @@ class ReolinkNumberEntity(ReolinkChannelCoordinatorEntity, NumberEntity):
         self._attr_mode = entity_description.mode
 
     @property
+    @override
     def native_value(self) -> float | None:
         """State of the number entity."""
         return self.entity_description.value(self._host.api, self._channel)
 
     @raise_translated_error
+    @override
     async def async_set_native_value(self, value: float) -> None:
         """Update the current value."""
         await self.entity_description.method(self._host.api, self._channel, value)
@@ -852,6 +1067,7 @@ class ReolinkSmartAINumberEntity(ReolinkChannelCoordinatorEntity, NumberEntity):
         }
 
     @property
+    @override
     def native_value(self) -> float | None:
         """State of the number entity."""
         return self.entity_description.value(
@@ -859,6 +1075,7 @@ class ReolinkSmartAINumberEntity(ReolinkChannelCoordinatorEntity, NumberEntity):
         )
 
     @raise_translated_error
+    @override
     async def async_set_native_value(self, value: float) -> None:
         """Update the current value."""
         await self.entity_description.method(
@@ -884,11 +1101,13 @@ class ReolinkHostNumberEntity(ReolinkHostCoordinatorEntity, NumberEntity):
         self._attr_mode = entity_description.mode
 
     @property
+    @override
     def native_value(self) -> float | None:
         """State of the number entity."""
         return self.entity_description.value(self._host.api)
 
     @raise_translated_error
+    @override
     async def async_set_native_value(self, value: float) -> None:
         """Update the current value."""
         await self.entity_description.method(self._host.api, value)
@@ -896,7 +1115,7 @@ class ReolinkHostNumberEntity(ReolinkHostCoordinatorEntity, NumberEntity):
 
 
 class ReolinkChimeNumberEntity(ReolinkChimeCoordinatorEntity, NumberEntity):
-    """Base number entity class for Reolink IP cameras."""
+    """Base number entity class for Reolink chimes connected through a camera."""
 
     entity_description: ReolinkChimeNumberEntityDescription
 
@@ -913,11 +1132,44 @@ class ReolinkChimeNumberEntity(ReolinkChimeCoordinatorEntity, NumberEntity):
         self._attr_mode = entity_description.mode
 
     @property
+    @override
     def native_value(self) -> float | None:
         """State of the number entity."""
         return self.entity_description.value(self._chime)
 
     @raise_translated_error
+    @override
+    async def async_set_native_value(self, value: float) -> None:
+        """Update the current value."""
+        await self.entity_description.method(self._chime, value)
+        self.async_write_ha_state()
+
+
+class ReolinkHostChimeNumberEntity(ReolinkHostChimeCoordinatorEntity, NumberEntity):
+    """Base number entity class for Reolink chimes connected to the host."""
+
+    entity_description: ReolinkChimeNumberEntityDescription
+
+    def __init__(
+        self,
+        reolink_data: ReolinkData,
+        chime: Chime,
+        entity_description: ReolinkChimeNumberEntityDescription,
+    ) -> None:
+        """Initialize Reolink chime number entity."""
+        self.entity_description = entity_description
+        super().__init__(reolink_data, chime)
+
+        self._attr_mode = entity_description.mode
+
+    @property
+    @override
+    def native_value(self) -> float | None:
+        """State of the number entity."""
+        return self.entity_description.value(self._chime)
+
+    @raise_translated_error
+    @override
     async def async_set_native_value(self, value: float) -> None:
         """Update the current value."""
         await self.entity_description.method(self._chime, value)

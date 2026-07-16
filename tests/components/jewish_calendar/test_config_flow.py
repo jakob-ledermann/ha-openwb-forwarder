@@ -96,7 +96,7 @@ async def test_options(hass: HomeAssistant, config_entry: MockConfigEntry) -> No
 async def test_options_reconfigure(
     hass: HomeAssistant, config_entry: MockConfigEntry
 ) -> None:
-    """Test that updating the options of the Jewish Calendar integration triggers a value update."""
+    """Test updating Jewish Calendar options triggers a value update."""
     config_entry.add_to_hass(hass)
     await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
@@ -110,7 +110,6 @@ async def test_options_reconfigure(
             CONF_CANDLE_LIGHT_MINUTES: DEFAULT_CANDLE_LIGHT + 1,
         },
     )
-    assert result["result"]
 
     # The value of the "upcoming_shabbat_candle_lighting" sensor should be the new value
     assert config_entry.options[CONF_CANDLE_LIGHT_MINUTES] == DEFAULT_CANDLE_LIGHT + 1

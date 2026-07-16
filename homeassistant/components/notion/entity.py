@@ -1,8 +1,7 @@
 """Support for Notion."""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
+from typing import override
 
 from aionotion.bridge.models import Bridge
 from aionotion.listener.models import Listener, ListenerKind
@@ -45,9 +44,9 @@ class NotionEntity(CoordinatorEntity[NotionDataUpdateCoordinator]):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, sensor.hardware_id)},
             manufacturer="Silicon Labs",
-            model=str(sensor.hardware_revision),
             name=str(sensor.name).capitalize(),
             sw_version=sensor.firmware_version,
+            hw_version=str(sensor.hardware_revision),
         )
 
         if bridge := self._async_get_bridge(bridge_id):
@@ -61,6 +60,7 @@ class NotionEntity(CoordinatorEntity[NotionDataUpdateCoordinator]):
         self.entity_description = description
 
     @property
+    @override
     def available(self) -> bool:
         """Return True if entity is available."""
         return (
@@ -116,6 +116,7 @@ class NotionEntity(CoordinatorEntity[NotionDataUpdateCoordinator]):
         )
 
     @callback
+    @override
     def _handle_coordinator_update(self) -> None:
         """Respond to a DataUpdateCoordinator update."""
         if self._listener_id in self.coordinator.data.listeners:

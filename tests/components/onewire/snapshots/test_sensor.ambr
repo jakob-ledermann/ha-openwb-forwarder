@@ -1,11 +1,12 @@
 # serializer version: 1
 # name: test_sensors[sensor.10_111111111111_temperature-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -22,6 +23,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Temperature',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 1,
@@ -42,12 +44,11 @@
 # name: test_sensors[sensor.10_111111111111_temperature-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'temperature',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
       'device_file': '/10.111111111111/temperature',
-      'friendly_name': '10.111111111111 Temperature',
-      'raw_value': 25.123,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '10.111111111111 Temperature',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.10_111111111111_temperature',
@@ -59,11 +60,12 @@
 # ---
 # name: test_sensors[sensor.12_111111111111_pressure-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -80,6 +82,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Pressure',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 2,
@@ -100,12 +103,11 @@
 # name: test_sensors[sensor.12_111111111111_pressure-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'pressure',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'pressure',
       'device_file': '/12.111111111111/TAI8570/pressure',
-      'friendly_name': '12.111111111111 Pressure',
-      'raw_value': 1025.123,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfPressure.MBAR: 'mbar'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '12.111111111111 Pressure',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPressure.MBAR: 'mbar'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.12_111111111111_pressure',
@@ -117,11 +119,12 @@
 # ---
 # name: test_sensors[sensor.12_111111111111_temperature-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -138,6 +141,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Temperature',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 1,
@@ -158,12 +162,11 @@
 # name: test_sensors[sensor.12_111111111111_temperature-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'temperature',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
       'device_file': '/12.111111111111/TAI8570/temperature',
-      'friendly_name': '12.111111111111 Temperature',
-      'raw_value': 25.123,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '12.111111111111 Temperature',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.12_111111111111_temperature',
@@ -175,11 +178,12 @@
 # ---
 # name: test_sensors[sensor.1d_111111111111_counter_a-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.TOTAL_INCREASING: 'total_increasing'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL_INCREASING: 'total_increasing'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -196,6 +200,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Counter A',
     'options': dict({
     }),
     'original_device_class': None,
@@ -214,9 +219,8 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       'device_file': '/1D.111111111111/counter.A',
-      'friendly_name': '1D.111111111111 Counter A',
-      'raw_value': 251123.0,
-      'state_class': <SensorStateClass.TOTAL_INCREASING: 'total_increasing'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '1D.111111111111 Counter A',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL_INCREASING: 'total_increasing'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.1d_111111111111_counter_a',
@@ -228,11 +232,12 @@
 # ---
 # name: test_sensors[sensor.1d_111111111111_counter_b-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.TOTAL_INCREASING: 'total_increasing'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL_INCREASING: 'total_increasing'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -249,6 +254,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Counter B',
     'options': dict({
     }),
     'original_device_class': None,
@@ -267,9 +273,8 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       'device_file': '/1D.111111111111/counter.B',
-      'friendly_name': '1D.111111111111 Counter B',
-      'raw_value': 248125.0,
-      'state_class': <SensorStateClass.TOTAL_INCREASING: 'total_increasing'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '1D.111111111111 Counter B',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL_INCREASING: 'total_increasing'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.1d_111111111111_counter_b',
@@ -281,11 +286,12 @@
 # ---
 # name: test_sensors[sensor.20_111111111111_latest_voltage_a-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -302,6 +308,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Latest voltage A',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 0,
@@ -322,12 +329,11 @@
 # name: test_sensors[sensor.20_111111111111_latest_voltage_a-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'voltage',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'voltage',
       'device_file': '/20.111111111111/latestvolt.A',
-      'friendly_name': '20.111111111111 Latest voltage A',
-      'raw_value': 1.11,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfElectricPotential.VOLT: 'V'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '20.111111111111 Latest voltage A',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfElectricPotential.VOLT: 'V'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.20_111111111111_latest_voltage_a',
@@ -339,11 +345,12 @@
 # ---
 # name: test_sensors[sensor.20_111111111111_latest_voltage_b-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -360,6 +367,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Latest voltage B',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 0,
@@ -380,12 +388,11 @@
 # name: test_sensors[sensor.20_111111111111_latest_voltage_b-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'voltage',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'voltage',
       'device_file': '/20.111111111111/latestvolt.B',
-      'friendly_name': '20.111111111111 Latest voltage B',
-      'raw_value': 2.22,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfElectricPotential.VOLT: 'V'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '20.111111111111 Latest voltage B',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfElectricPotential.VOLT: 'V'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.20_111111111111_latest_voltage_b',
@@ -397,11 +404,12 @@
 # ---
 # name: test_sensors[sensor.20_111111111111_latest_voltage_c-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -418,6 +426,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Latest voltage C',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 0,
@@ -438,12 +447,11 @@
 # name: test_sensors[sensor.20_111111111111_latest_voltage_c-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'voltage',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'voltage',
       'device_file': '/20.111111111111/latestvolt.C',
-      'friendly_name': '20.111111111111 Latest voltage C',
-      'raw_value': 3.33,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfElectricPotential.VOLT: 'V'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '20.111111111111 Latest voltage C',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfElectricPotential.VOLT: 'V'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.20_111111111111_latest_voltage_c',
@@ -455,11 +463,12 @@
 # ---
 # name: test_sensors[sensor.20_111111111111_latest_voltage_d-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -476,6 +485,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Latest voltage D',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 0,
@@ -496,12 +506,11 @@
 # name: test_sensors[sensor.20_111111111111_latest_voltage_d-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'voltage',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'voltage',
       'device_file': '/20.111111111111/latestvolt.D',
-      'friendly_name': '20.111111111111 Latest voltage D',
-      'raw_value': 4.44,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfElectricPotential.VOLT: 'V'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '20.111111111111 Latest voltage D',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfElectricPotential.VOLT: 'V'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.20_111111111111_latest_voltage_d',
@@ -513,11 +522,12 @@
 # ---
 # name: test_sensors[sensor.20_111111111111_voltage_a-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -534,6 +544,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Voltage A',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 0,
@@ -554,12 +565,11 @@
 # name: test_sensors[sensor.20_111111111111_voltage_a-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'voltage',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'voltage',
       'device_file': '/20.111111111111/volt.A',
-      'friendly_name': '20.111111111111 Voltage A',
-      'raw_value': 1.1,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfElectricPotential.VOLT: 'V'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '20.111111111111 Voltage A',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfElectricPotential.VOLT: 'V'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.20_111111111111_voltage_a',
@@ -571,11 +581,12 @@
 # ---
 # name: test_sensors[sensor.20_111111111111_voltage_b-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -592,6 +603,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Voltage B',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 0,
@@ -612,12 +624,11 @@
 # name: test_sensors[sensor.20_111111111111_voltage_b-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'voltage',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'voltage',
       'device_file': '/20.111111111111/volt.B',
-      'friendly_name': '20.111111111111 Voltage B',
-      'raw_value': 2.2,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfElectricPotential.VOLT: 'V'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '20.111111111111 Voltage B',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfElectricPotential.VOLT: 'V'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.20_111111111111_voltage_b',
@@ -629,11 +640,12 @@
 # ---
 # name: test_sensors[sensor.20_111111111111_voltage_c-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -650,6 +662,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Voltage C',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 0,
@@ -670,12 +683,11 @@
 # name: test_sensors[sensor.20_111111111111_voltage_c-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'voltage',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'voltage',
       'device_file': '/20.111111111111/volt.C',
-      'friendly_name': '20.111111111111 Voltage C',
-      'raw_value': 3.3,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfElectricPotential.VOLT: 'V'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '20.111111111111 Voltage C',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfElectricPotential.VOLT: 'V'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.20_111111111111_voltage_c',
@@ -687,11 +699,12 @@
 # ---
 # name: test_sensors[sensor.20_111111111111_voltage_d-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -708,6 +721,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Voltage D',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 0,
@@ -728,12 +742,11 @@
 # name: test_sensors[sensor.20_111111111111_voltage_d-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'voltage',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'voltage',
       'device_file': '/20.111111111111/volt.D',
-      'friendly_name': '20.111111111111 Voltage D',
-      'raw_value': 4.4,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfElectricPotential.VOLT: 'V'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '20.111111111111 Voltage D',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfElectricPotential.VOLT: 'V'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.20_111111111111_voltage_d',
@@ -745,11 +758,12 @@
 # ---
 # name: test_sensors[sensor.22_111111111111_temperature-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -766,6 +780,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Temperature',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 1,
@@ -786,12 +801,11 @@
 # name: test_sensors[sensor.22_111111111111_temperature-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'temperature',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
       'device_file': '/22.111111111111/temperature',
-      'friendly_name': '22.111111111111 Temperature',
-      'raw_value': None,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '22.111111111111 Temperature',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.22_111111111111_temperature',
@@ -803,11 +817,12 @@
 # ---
 # name: test_sensors[sensor.26_111111111111_hih3600_humidity-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -824,6 +839,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'HIH3600 humidity',
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.HUMIDITY: 'humidity'>,
@@ -841,12 +857,11 @@
 # name: test_sensors[sensor.26_111111111111_hih3600_humidity-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'humidity',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'humidity',
       'device_file': '/26.111111111111/HIH3600/humidity',
-      'friendly_name': '26.111111111111 HIH3600 humidity',
-      'raw_value': 73.7563,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '26.111111111111 HIH3600 humidity',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.26_111111111111_hih3600_humidity',
@@ -858,11 +873,12 @@
 # ---
 # name: test_sensors[sensor.26_111111111111_hih4000_humidity-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -879,6 +895,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'HIH4000 humidity',
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.HUMIDITY: 'humidity'>,
@@ -896,12 +913,11 @@
 # name: test_sensors[sensor.26_111111111111_hih4000_humidity-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'humidity',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'humidity',
       'device_file': '/26.111111111111/HIH4000/humidity',
-      'friendly_name': '26.111111111111 HIH4000 humidity',
-      'raw_value': 74.7563,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '26.111111111111 HIH4000 humidity',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.26_111111111111_hih4000_humidity',
@@ -913,11 +929,12 @@
 # ---
 # name: test_sensors[sensor.26_111111111111_hih5030_humidity-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -934,6 +951,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'HIH5030 humidity',
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.HUMIDITY: 'humidity'>,
@@ -951,12 +969,11 @@
 # name: test_sensors[sensor.26_111111111111_hih5030_humidity-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'humidity',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'humidity',
       'device_file': '/26.111111111111/HIH5030/humidity',
-      'friendly_name': '26.111111111111 HIH5030 humidity',
-      'raw_value': 75.7563,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '26.111111111111 HIH5030 humidity',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.26_111111111111_hih5030_humidity',
@@ -968,11 +985,12 @@
 # ---
 # name: test_sensors[sensor.26_111111111111_htm1735_humidity-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -989,6 +1007,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'HTM1735 humidity',
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.HUMIDITY: 'humidity'>,
@@ -1006,12 +1025,11 @@
 # name: test_sensors[sensor.26_111111111111_htm1735_humidity-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'humidity',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'humidity',
       'device_file': '/26.111111111111/HTM1735/humidity',
-      'friendly_name': '26.111111111111 HTM1735 humidity',
-      'raw_value': None,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '26.111111111111 HTM1735 humidity',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.26_111111111111_htm1735_humidity',
@@ -1023,11 +1041,12 @@
 # ---
 # name: test_sensors[sensor.26_111111111111_humidity-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -1044,6 +1063,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Humidity',
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.HUMIDITY: 'humidity'>,
@@ -1061,12 +1081,11 @@
 # name: test_sensors[sensor.26_111111111111_humidity-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'humidity',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'humidity',
       'device_file': '/26.111111111111/humidity',
-      'friendly_name': '26.111111111111 Humidity',
-      'raw_value': 72.7563,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '26.111111111111 Humidity',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.26_111111111111_humidity',
@@ -1078,11 +1097,12 @@
 # ---
 # name: test_sensors[sensor.26_111111111111_illuminance-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -1099,6 +1119,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Illuminance',
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.ILLUMINANCE: 'illuminance'>,
@@ -1116,12 +1137,11 @@
 # name: test_sensors[sensor.26_111111111111_illuminance-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'illuminance',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'illuminance',
       'device_file': '/26.111111111111/S3-R1-A/illuminance',
-      'friendly_name': '26.111111111111 Illuminance',
-      'raw_value': 65.8839,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': 'lx',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '26.111111111111 Illuminance',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'lx',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.26_111111111111_illuminance',
@@ -1133,11 +1153,12 @@
 # ---
 # name: test_sensors[sensor.26_111111111111_pressure-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -1154,6 +1175,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Pressure',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 2,
@@ -1174,12 +1196,11 @@
 # name: test_sensors[sensor.26_111111111111_pressure-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'pressure',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'pressure',
       'device_file': '/26.111111111111/B1-R1-A/pressure',
-      'friendly_name': '26.111111111111 Pressure',
-      'raw_value': 969.265,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfPressure.MBAR: 'mbar'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '26.111111111111 Pressure',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPressure.MBAR: 'mbar'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.26_111111111111_pressure',
@@ -1191,11 +1212,12 @@
 # ---
 # name: test_sensors[sensor.26_111111111111_temperature-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -1212,6 +1234,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Temperature',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 1,
@@ -1232,12 +1255,11 @@
 # name: test_sensors[sensor.26_111111111111_temperature-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'temperature',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
       'device_file': '/26.111111111111/temperature',
-      'friendly_name': '26.111111111111 Temperature',
-      'raw_value': 25.123,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '26.111111111111 Temperature',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.26_111111111111_temperature',
@@ -1249,11 +1271,12 @@
 # ---
 # name: test_sensors[sensor.26_111111111111_vad_voltage-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -1270,6 +1293,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'VAD voltage',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 0,
@@ -1290,12 +1314,11 @@
 # name: test_sensors[sensor.26_111111111111_vad_voltage-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'voltage',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'voltage',
       'device_file': '/26.111111111111/VAD',
-      'friendly_name': '26.111111111111 VAD voltage',
-      'raw_value': 2.97,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfElectricPotential.VOLT: 'V'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '26.111111111111 VAD voltage',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfElectricPotential.VOLT: 'V'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.26_111111111111_vad_voltage',
@@ -1307,11 +1330,12 @@
 # ---
 # name: test_sensors[sensor.26_111111111111_vdd_voltage-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -1328,6 +1352,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'VDD voltage',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 0,
@@ -1348,12 +1373,11 @@
 # name: test_sensors[sensor.26_111111111111_vdd_voltage-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'voltage',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'voltage',
       'device_file': '/26.111111111111/VDD',
-      'friendly_name': '26.111111111111 VDD voltage',
-      'raw_value': 4.74,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfElectricPotential.VOLT: 'V'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '26.111111111111 VDD voltage',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfElectricPotential.VOLT: 'V'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.26_111111111111_vdd_voltage',
@@ -1365,11 +1389,12 @@
 # ---
 # name: test_sensors[sensor.26_111111111111_vis_voltage_difference-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -1386,6 +1411,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'VIS voltage difference',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 0,
@@ -1406,12 +1432,11 @@
 # name: test_sensors[sensor.26_111111111111_vis_voltage_difference-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'voltage',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'voltage',
       'device_file': '/26.111111111111/vis',
-      'friendly_name': '26.111111111111 VIS voltage difference',
-      'raw_value': 0.12,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfElectricPotential.VOLT: 'V'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '26.111111111111 VIS voltage difference',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfElectricPotential.VOLT: 'V'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.26_111111111111_vis_voltage_difference',
@@ -1423,11 +1448,12 @@
 # ---
 # name: test_sensors[sensor.28_111111111111_temperature-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -1444,6 +1470,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Temperature',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 1,
@@ -1464,12 +1491,11 @@
 # name: test_sensors[sensor.28_111111111111_temperature-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'temperature',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
       'device_file': '/28.111111111111/temperature',
-      'friendly_name': '28.111111111111 Temperature',
-      'raw_value': 26.984,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '28.111111111111 Temperature',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.28_111111111111_temperature',
@@ -1481,11 +1507,12 @@
 # ---
 # name: test_sensors[sensor.28_222222222222_temperature-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -1502,6 +1529,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Temperature',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 1,
@@ -1522,12 +1550,11 @@
 # name: test_sensors[sensor.28_222222222222_temperature-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'temperature',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
       'device_file': '/28.222222222222/temperature9',
-      'friendly_name': '28.222222222222 Temperature',
-      'raw_value': 26.984,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '28.222222222222 Temperature',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.28_222222222222_temperature',
@@ -1539,11 +1566,12 @@
 # ---
 # name: test_sensors[sensor.28_222222222223_temperature-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -1560,6 +1588,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Temperature',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 1,
@@ -1580,12 +1609,11 @@
 # name: test_sensors[sensor.28_222222222223_temperature-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'temperature',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
       'device_file': '/28.222222222223/temperature',
-      'friendly_name': '28.222222222223 Temperature',
-      'raw_value': 26.984,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '28.222222222223 Temperature',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.28_222222222223_temperature',
@@ -1597,11 +1625,12 @@
 # ---
 # name: test_sensors[sensor.30_111111111111_temperature-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -1618,6 +1647,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Temperature',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 1,
@@ -1638,12 +1668,11 @@
 # name: test_sensors[sensor.30_111111111111_temperature-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'temperature',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
       'device_file': '/30.111111111111/temperature',
-      'friendly_name': '30.111111111111 Temperature',
-      'raw_value': 26.984,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '30.111111111111 Temperature',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.30_111111111111_temperature',
@@ -1655,11 +1684,12 @@
 # ---
 # name: test_sensors[sensor.30_111111111111_thermocouple_k_temperature-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -1676,6 +1706,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Thermocouple K temperature',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 1,
@@ -1696,12 +1727,11 @@
 # name: test_sensors[sensor.30_111111111111_thermocouple_k_temperature-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'temperature',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
       'device_file': '/30.111111111111/typeK/temperature',
-      'friendly_name': '30.111111111111 Thermocouple K temperature',
-      'raw_value': 173.7563,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '30.111111111111 Thermocouple K temperature',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.30_111111111111_thermocouple_k_temperature',
@@ -1713,11 +1743,12 @@
 # ---
 # name: test_sensors[sensor.30_111111111111_vis_voltage_gradient-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -1734,6 +1765,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'VIS voltage gradient',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 0,
@@ -1754,12 +1786,11 @@
 # name: test_sensors[sensor.30_111111111111_vis_voltage_gradient-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'voltage',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'voltage',
       'device_file': '/30.111111111111/vis',
-      'friendly_name': '30.111111111111 VIS voltage gradient',
-      'raw_value': 0.12,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfElectricPotential.VOLT: 'V'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '30.111111111111 VIS voltage gradient',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfElectricPotential.VOLT: 'V'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.30_111111111111_vis_voltage_gradient',
@@ -1771,11 +1802,12 @@
 # ---
 # name: test_sensors[sensor.30_111111111111_voltage-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -1792,6 +1824,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Voltage',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 0,
@@ -1812,12 +1845,11 @@
 # name: test_sensors[sensor.30_111111111111_voltage-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'voltage',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'voltage',
       'device_file': '/30.111111111111/volt',
-      'friendly_name': '30.111111111111 Voltage',
-      'raw_value': 2.97,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfElectricPotential.VOLT: 'V'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '30.111111111111 Voltage',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfElectricPotential.VOLT: 'V'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.30_111111111111_voltage',
@@ -1829,11 +1861,12 @@
 # ---
 # name: test_sensors[sensor.3b_111111111111_temperature-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -1850,6 +1883,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Temperature',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 1,
@@ -1870,12 +1904,11 @@
 # name: test_sensors[sensor.3b_111111111111_temperature-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'temperature',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
       'device_file': '/3B.111111111111/temperature',
-      'friendly_name': '3B.111111111111 Temperature',
-      'raw_value': 28.243,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '3B.111111111111 Temperature',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.3b_111111111111_temperature',
@@ -1887,11 +1920,12 @@
 # ---
 # name: test_sensors[sensor.42_111111111111_temperature-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -1908,6 +1942,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Temperature',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 1,
@@ -1928,12 +1963,11 @@
 # name: test_sensors[sensor.42_111111111111_temperature-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'temperature',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
       'device_file': '/42.111111111111/temperature',
-      'friendly_name': '42.111111111111 Temperature',
-      'raw_value': 29.123,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '42.111111111111 Temperature',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.42_111111111111_temperature',
@@ -1945,11 +1979,12 @@
 # ---
 # name: test_sensors[sensor.7e_111111111111_humidity-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -1966,6 +2001,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Humidity',
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.HUMIDITY: 'humidity'>,
@@ -1983,12 +2019,11 @@
 # name: test_sensors[sensor.7e_111111111111_humidity-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'humidity',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'humidity',
       'device_file': '/7E.111111111111/EDS0068/humidity',
-      'friendly_name': '7E.111111111111 Humidity',
-      'raw_value': 41.375,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '7E.111111111111 Humidity',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.7e_111111111111_humidity',
@@ -2000,11 +2035,12 @@
 # ---
 # name: test_sensors[sensor.7e_111111111111_illuminance-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -2021,6 +2057,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Illuminance',
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.ILLUMINANCE: 'illuminance'>,
@@ -2038,12 +2075,11 @@
 # name: test_sensors[sensor.7e_111111111111_illuminance-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'illuminance',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'illuminance',
       'device_file': '/7E.111111111111/EDS0068/light',
-      'friendly_name': '7E.111111111111 Illuminance',
-      'raw_value': 65.8839,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': 'lx',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '7E.111111111111 Illuminance',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'lx',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.7e_111111111111_illuminance',
@@ -2055,11 +2091,12 @@
 # ---
 # name: test_sensors[sensor.7e_111111111111_pressure-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -2076,6 +2113,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Pressure',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 2,
@@ -2096,12 +2134,11 @@
 # name: test_sensors[sensor.7e_111111111111_pressure-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'pressure',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'pressure',
       'device_file': '/7E.111111111111/EDS0068/pressure',
-      'friendly_name': '7E.111111111111 Pressure',
-      'raw_value': 1012.21,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfPressure.MBAR: 'mbar'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '7E.111111111111 Pressure',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPressure.MBAR: 'mbar'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.7e_111111111111_pressure',
@@ -2113,11 +2150,12 @@
 # ---
 # name: test_sensors[sensor.7e_111111111111_temperature-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -2134,6 +2172,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Temperature',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 1,
@@ -2154,12 +2193,11 @@
 # name: test_sensors[sensor.7e_111111111111_temperature-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'temperature',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
       'device_file': '/7E.111111111111/EDS0068/temperature',
-      'friendly_name': '7E.111111111111 Temperature',
-      'raw_value': 13.9375,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '7E.111111111111 Temperature',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.7e_111111111111_temperature',
@@ -2171,11 +2209,12 @@
 # ---
 # name: test_sensors[sensor.7e_222222222222_pressure-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -2192,6 +2231,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Pressure',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 2,
@@ -2212,12 +2252,11 @@
 # name: test_sensors[sensor.7e_222222222222_pressure-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'pressure',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'pressure',
       'device_file': '/7E.222222222222/EDS0066/pressure',
-      'friendly_name': '7E.222222222222 Pressure',
-      'raw_value': 1012.21,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfPressure.MBAR: 'mbar'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '7E.222222222222 Pressure',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPressure.MBAR: 'mbar'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.7e_222222222222_pressure',
@@ -2229,11 +2268,12 @@
 # ---
 # name: test_sensors[sensor.7e_222222222222_temperature-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -2250,6 +2290,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Temperature',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 1,
@@ -2270,12 +2311,11 @@
 # name: test_sensors[sensor.7e_222222222222_temperature-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'temperature',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
       'device_file': '/7E.222222222222/EDS0066/temperature',
-      'friendly_name': '7E.222222222222 Temperature',
-      'raw_value': 13.9375,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '7E.222222222222 Temperature',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.7e_222222222222_temperature',
@@ -2285,13 +2325,129 @@
     'state': '13.9375',
   })
 # ---
-# name: test_sensors[sensor.a6_111111111111_hih3600_humidity-entry]
+# name: test_sensors[sensor.7e_333333333333_humidity-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.7e_333333333333_humidity',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Humidity',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.HUMIDITY: 'humidity'>,
+    'original_icon': None,
+    'original_name': 'Humidity',
+    'platform': 'onewire',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '/7E.333333333333/EDS0065/humidity',
+    'unit_of_measurement': '%',
+  })
+# ---
+# name: test_sensors[sensor.7e_333333333333_humidity-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'humidity',
+      'device_file': '/7E.333333333333/EDS0065/humidity',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '7E.333333333333 Humidity',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.7e_333333333333_humidity',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '41.375',
+  })
+# ---
+# name: test_sensors[sensor.7e_333333333333_temperature-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.7e_333333333333_temperature',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Temperature',
+    'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 1,
+      }),
+    }),
+    'original_device_class': <SensorDeviceClass.TEMPERATURE: 'temperature'>,
+    'original_icon': None,
+    'original_name': 'Temperature',
+    'platform': 'onewire',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '/7E.333333333333/EDS0065/temperature',
+    'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
+  })
+# ---
+# name: test_sensors[sensor.7e_333333333333_temperature-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
+      'device_file': '/7E.333333333333/EDS0065/temperature',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: '7E.333333333333 Temperature',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.7e_333333333333_temperature',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '13.9375',
+  })
+# ---
+# name: test_sensors[sensor.a6_111111111111_hih3600_humidity-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -2308,6 +2464,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'HIH3600 humidity',
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.HUMIDITY: 'humidity'>,
@@ -2325,12 +2482,11 @@
 # name: test_sensors[sensor.a6_111111111111_hih3600_humidity-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'humidity',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'humidity',
       'device_file': '/A6.111111111111/HIH3600/humidity',
-      'friendly_name': 'A6.111111111111 HIH3600 humidity',
-      'raw_value': 73.7563,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'A6.111111111111 HIH3600 humidity',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.a6_111111111111_hih3600_humidity',
@@ -2342,11 +2498,12 @@
 # ---
 # name: test_sensors[sensor.a6_111111111111_hih4000_humidity-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -2363,6 +2520,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'HIH4000 humidity',
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.HUMIDITY: 'humidity'>,
@@ -2380,12 +2538,11 @@
 # name: test_sensors[sensor.a6_111111111111_hih4000_humidity-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'humidity',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'humidity',
       'device_file': '/A6.111111111111/HIH4000/humidity',
-      'friendly_name': 'A6.111111111111 HIH4000 humidity',
-      'raw_value': 74.7563,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'A6.111111111111 HIH4000 humidity',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.a6_111111111111_hih4000_humidity',
@@ -2397,11 +2554,12 @@
 # ---
 # name: test_sensors[sensor.a6_111111111111_hih5030_humidity-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -2418,6 +2576,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'HIH5030 humidity',
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.HUMIDITY: 'humidity'>,
@@ -2435,12 +2594,11 @@
 # name: test_sensors[sensor.a6_111111111111_hih5030_humidity-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'humidity',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'humidity',
       'device_file': '/A6.111111111111/HIH5030/humidity',
-      'friendly_name': 'A6.111111111111 HIH5030 humidity',
-      'raw_value': 75.7563,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'A6.111111111111 HIH5030 humidity',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.a6_111111111111_hih5030_humidity',
@@ -2452,11 +2610,12 @@
 # ---
 # name: test_sensors[sensor.a6_111111111111_htm1735_humidity-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -2473,6 +2632,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'HTM1735 humidity',
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.HUMIDITY: 'humidity'>,
@@ -2490,12 +2650,11 @@
 # name: test_sensors[sensor.a6_111111111111_htm1735_humidity-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'humidity',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'humidity',
       'device_file': '/A6.111111111111/HTM1735/humidity',
-      'friendly_name': 'A6.111111111111 HTM1735 humidity',
-      'raw_value': None,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'A6.111111111111 HTM1735 humidity',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.a6_111111111111_htm1735_humidity',
@@ -2507,11 +2666,12 @@
 # ---
 # name: test_sensors[sensor.a6_111111111111_humidity-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -2528,6 +2688,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Humidity',
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.HUMIDITY: 'humidity'>,
@@ -2545,12 +2706,11 @@
 # name: test_sensors[sensor.a6_111111111111_humidity-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'humidity',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'humidity',
       'device_file': '/A6.111111111111/humidity',
-      'friendly_name': 'A6.111111111111 Humidity',
-      'raw_value': 72.7563,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'A6.111111111111 Humidity',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.a6_111111111111_humidity',
@@ -2562,11 +2722,12 @@
 # ---
 # name: test_sensors[sensor.a6_111111111111_illuminance-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -2583,6 +2744,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Illuminance',
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.ILLUMINANCE: 'illuminance'>,
@@ -2600,12 +2762,11 @@
 # name: test_sensors[sensor.a6_111111111111_illuminance-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'illuminance',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'illuminance',
       'device_file': '/A6.111111111111/S3-R1-A/illuminance',
-      'friendly_name': 'A6.111111111111 Illuminance',
-      'raw_value': 65.8839,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': 'lx',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'A6.111111111111 Illuminance',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'lx',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.a6_111111111111_illuminance',
@@ -2617,11 +2778,12 @@
 # ---
 # name: test_sensors[sensor.a6_111111111111_pressure-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -2638,6 +2800,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Pressure',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 2,
@@ -2658,12 +2821,11 @@
 # name: test_sensors[sensor.a6_111111111111_pressure-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'pressure',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'pressure',
       'device_file': '/A6.111111111111/B1-R1-A/pressure',
-      'friendly_name': 'A6.111111111111 Pressure',
-      'raw_value': 969.265,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfPressure.MBAR: 'mbar'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'A6.111111111111 Pressure',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPressure.MBAR: 'mbar'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.a6_111111111111_pressure',
@@ -2675,11 +2837,12 @@
 # ---
 # name: test_sensors[sensor.a6_111111111111_temperature-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -2696,6 +2859,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Temperature',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 1,
@@ -2716,12 +2880,11 @@
 # name: test_sensors[sensor.a6_111111111111_temperature-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'temperature',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
       'device_file': '/A6.111111111111/temperature',
-      'friendly_name': 'A6.111111111111 Temperature',
-      'raw_value': 25.123,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'A6.111111111111 Temperature',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.a6_111111111111_temperature',
@@ -2733,11 +2896,12 @@
 # ---
 # name: test_sensors[sensor.a6_111111111111_vad_voltage-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -2754,6 +2918,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'VAD voltage',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 0,
@@ -2774,12 +2939,11 @@
 # name: test_sensors[sensor.a6_111111111111_vad_voltage-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'voltage',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'voltage',
       'device_file': '/A6.111111111111/VAD',
-      'friendly_name': 'A6.111111111111 VAD voltage',
-      'raw_value': 2.97,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfElectricPotential.VOLT: 'V'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'A6.111111111111 VAD voltage',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfElectricPotential.VOLT: 'V'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.a6_111111111111_vad_voltage',
@@ -2791,11 +2955,12 @@
 # ---
 # name: test_sensors[sensor.a6_111111111111_vdd_voltage-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -2812,6 +2977,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'VDD voltage',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 0,
@@ -2832,12 +2998,11 @@
 # name: test_sensors[sensor.a6_111111111111_vdd_voltage-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'voltage',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'voltage',
       'device_file': '/A6.111111111111/VDD',
-      'friendly_name': 'A6.111111111111 VDD voltage',
-      'raw_value': 4.74,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfElectricPotential.VOLT: 'V'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'A6.111111111111 VDD voltage',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfElectricPotential.VOLT: 'V'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.a6_111111111111_vdd_voltage',
@@ -2849,11 +3014,12 @@
 # ---
 # name: test_sensors[sensor.a6_111111111111_vis_voltage_difference-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -2870,6 +3036,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'VIS voltage difference',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 0,
@@ -2890,12 +3057,11 @@
 # name: test_sensors[sensor.a6_111111111111_vis_voltage_difference-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'voltage',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'voltage',
       'device_file': '/A6.111111111111/vis',
-      'friendly_name': 'A6.111111111111 VIS voltage difference',
-      'raw_value': 0.12,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfElectricPotential.VOLT: 'V'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'A6.111111111111 VIS voltage difference',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfElectricPotential.VOLT: 'V'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.a6_111111111111_vis_voltage_difference',
@@ -2907,11 +3073,12 @@
 # ---
 # name: test_sensors[sensor.ef_111111111111_humidity-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -2928,6 +3095,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Humidity',
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.HUMIDITY: 'humidity'>,
@@ -2945,12 +3113,11 @@
 # name: test_sensors[sensor.ef_111111111111_humidity-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'humidity',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'humidity',
       'device_file': '/EF.111111111111/humidity/humidity_corrected',
-      'friendly_name': 'EF.111111111111 Humidity',
-      'raw_value': 67.745,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'EF.111111111111 Humidity',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.ef_111111111111_humidity',
@@ -2962,11 +3129,12 @@
 # ---
 # name: test_sensors[sensor.ef_111111111111_raw_humidity-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -2983,6 +3151,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Raw humidity',
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.HUMIDITY: 'humidity'>,
@@ -3000,12 +3169,11 @@
 # name: test_sensors[sensor.ef_111111111111_raw_humidity-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'humidity',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'humidity',
       'device_file': '/EF.111111111111/humidity/humidity_raw',
-      'friendly_name': 'EF.111111111111 Raw humidity',
-      'raw_value': 65.541,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'EF.111111111111 Raw humidity',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.ef_111111111111_raw_humidity',
@@ -3017,11 +3185,12 @@
 # ---
 # name: test_sensors[sensor.ef_111111111111_temperature-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -3038,6 +3207,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Temperature',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 1,
@@ -3058,12 +3228,11 @@
 # name: test_sensors[sensor.ef_111111111111_temperature-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'temperature',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
       'device_file': '/EF.111111111111/humidity/temperature',
-      'friendly_name': 'EF.111111111111 Temperature',
-      'raw_value': 25.123,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'EF.111111111111 Temperature',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.ef_111111111111_temperature',
@@ -3075,11 +3244,12 @@
 # ---
 # name: test_sensors[sensor.ef_111111111112_moisture_2-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -3096,6 +3266,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Moisture 2',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 2,
@@ -3116,12 +3287,11 @@
 # name: test_sensors[sensor.ef_111111111112_moisture_2-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'pressure',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'pressure',
       'device_file': '/EF.111111111112/moisture/sensor.2',
-      'friendly_name': 'EF.111111111112 Moisture 2',
-      'raw_value': 43.123,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfPressure.CBAR: 'cbar'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'EF.111111111112 Moisture 2',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPressure.CBAR: 'cbar'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.ef_111111111112_moisture_2',
@@ -3133,11 +3303,12 @@
 # ---
 # name: test_sensors[sensor.ef_111111111112_moisture_3-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -3154,6 +3325,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Moisture 3',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 2,
@@ -3174,12 +3346,11 @@
 # name: test_sensors[sensor.ef_111111111112_moisture_3-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'pressure',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'pressure',
       'device_file': '/EF.111111111112/moisture/sensor.3',
-      'friendly_name': 'EF.111111111112 Moisture 3',
-      'raw_value': 44.123,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': <UnitOfPressure.CBAR: 'cbar'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'EF.111111111112 Moisture 3',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPressure.CBAR: 'cbar'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.ef_111111111112_moisture_3',
@@ -3191,11 +3362,12 @@
 # ---
 # name: test_sensors[sensor.ef_111111111112_wetness_0-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -3212,6 +3384,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Wetness 0',
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.HUMIDITY: 'humidity'>,
@@ -3229,12 +3402,11 @@
 # name: test_sensors[sensor.ef_111111111112_wetness_0-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'humidity',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'humidity',
       'device_file': '/EF.111111111112/moisture/sensor.0',
-      'friendly_name': 'EF.111111111112 Wetness 0',
-      'raw_value': 41.745,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'EF.111111111112 Wetness 0',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.ef_111111111112_wetness_0',
@@ -3246,11 +3418,12 @@
 # ---
 # name: test_sensors[sensor.ef_111111111112_wetness_1-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
     'config_subentry_id': <ANY>,
@@ -3267,6 +3440,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Wetness 1',
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.HUMIDITY: 'humidity'>,
@@ -3284,12 +3458,11 @@
 # name: test_sensors[sensor.ef_111111111112_wetness_1-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'humidity',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'humidity',
       'device_file': '/EF.111111111112/moisture/sensor.1',
-      'friendly_name': 'EF.111111111112 Wetness 1',
-      'raw_value': 42.541,
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'EF.111111111112 Wetness 1',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.ef_111111111112_wetness_1',

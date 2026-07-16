@@ -1,8 +1,9 @@
 # serializer version: 1
 # name: test_buttons[5xu9h3][button.goat_g1_reset_blade_lifespan:entity-registry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
@@ -20,6 +21,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Reset blade lifespan',
     'options': dict({
     }),
     'original_device_class': None,
@@ -37,7 +39,7 @@
 # name: test_buttons[5xu9h3][button.goat_g1_reset_blade_lifespan:state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Goat G1 Reset blade lifespan',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Goat G1 Reset blade lifespan',
     }),
     'context': <ANY>,
     'entity_id': 'button.goat_g1_reset_blade_lifespan',
@@ -49,8 +51,9 @@
 # ---
 # name: test_buttons[5xu9h3][button.goat_g1_reset_lens_brush_lifespan:entity-registry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
@@ -68,6 +71,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Reset lens brush lifespan',
     'options': dict({
     }),
     'original_device_class': None,
@@ -85,7 +89,7 @@
 # name: test_buttons[5xu9h3][button.goat_g1_reset_lens_brush_lifespan:state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Goat G1 Reset lens brush lifespan',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Goat G1 Reset lens brush lifespan',
     }),
     'context': <ANY>,
     'entity_id': 'button.goat_g1_reset_lens_brush_lifespan',
@@ -97,8 +101,9 @@
 # ---
 # name: test_buttons[qhe2o2][button.dusty_empty_dustbin:entity-registry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
@@ -116,6 +121,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Empty dustbin',
     'options': dict({
     }),
     'original_device_class': None,
@@ -133,7 +139,7 @@
 # name: test_buttons[qhe2o2][button.dusty_empty_dustbin:state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Dusty Empty dustbin',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Dusty Empty dustbin',
     }),
     'context': <ANY>,
     'entity_id': 'button.dusty_empty_dustbin',
@@ -145,8 +151,9 @@
 # ---
 # name: test_buttons[qhe2o2][button.dusty_relocate:entity-registry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
@@ -164,6 +171,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Relocate',
     'options': dict({
     }),
     'original_device_class': None,
@@ -181,7 +189,7 @@
 # name: test_buttons[qhe2o2][button.dusty_relocate:state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Dusty Relocate',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Dusty Relocate',
     }),
     'context': <ANY>,
     'entity_id': 'button.dusty_relocate',
@@ -193,8 +201,9 @@
 # ---
 # name: test_buttons[qhe2o2][button.dusty_reset_filter_lifespan:entity-registry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
@@ -212,6 +221,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Reset filter lifespan',
     'options': dict({
     }),
     'original_device_class': None,
@@ -229,7 +239,7 @@
 # name: test_buttons[qhe2o2][button.dusty_reset_filter_lifespan:state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Dusty Reset filter lifespan',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Dusty Reset filter lifespan',
     }),
     'context': <ANY>,
     'entity_id': 'button.dusty_reset_filter_lifespan',
@@ -241,8 +251,9 @@
 # ---
 # name: test_buttons[qhe2o2][button.dusty_reset_main_brush_lifespan:entity-registry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
@@ -260,6 +271,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Reset main brush lifespan',
     'options': dict({
     }),
     'original_device_class': None,
@@ -277,7 +289,7 @@
 # name: test_buttons[qhe2o2][button.dusty_reset_main_brush_lifespan:state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Dusty Reset main brush lifespan',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Dusty Reset main brush lifespan',
     }),
     'context': <ANY>,
     'entity_id': 'button.dusty_reset_main_brush_lifespan',
@@ -289,8 +301,9 @@
 # ---
 # name: test_buttons[qhe2o2][button.dusty_reset_round_mop_lifespan:entity-registry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
@@ -308,6 +321,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Reset round mop lifespan',
     'options': dict({
     }),
     'original_device_class': None,
@@ -325,7 +339,7 @@
 # name: test_buttons[qhe2o2][button.dusty_reset_round_mop_lifespan:state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Dusty Reset round mop lifespan',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Dusty Reset round mop lifespan',
     }),
     'context': <ANY>,
     'entity_id': 'button.dusty_reset_round_mop_lifespan',
@@ -337,8 +351,9 @@
 # ---
 # name: test_buttons[qhe2o2][button.dusty_reset_side_brush_lifespan:entity-registry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
@@ -356,6 +371,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Reset side brush lifespan',
     'options': dict({
     }),
     'original_device_class': None,
@@ -373,7 +389,7 @@
 # name: test_buttons[qhe2o2][button.dusty_reset_side_brush_lifespan:state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Dusty Reset side brush lifespan',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Dusty Reset side brush lifespan',
     }),
     'context': <ANY>,
     'entity_id': 'button.dusty_reset_side_brush_lifespan',
@@ -385,8 +401,9 @@
 # ---
 # name: test_buttons[qhe2o2][button.dusty_reset_unit_care_lifespan:entity-registry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
@@ -404,6 +421,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Reset unit care lifespan',
     'options': dict({
     }),
     'original_device_class': None,
@@ -421,7 +439,7 @@
 # name: test_buttons[qhe2o2][button.dusty_reset_unit_care_lifespan:state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Dusty Reset unit care lifespan',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Dusty Reset unit care lifespan',
     }),
     'context': <ANY>,
     'entity_id': 'button.dusty_reset_unit_care_lifespan',
@@ -433,8 +451,9 @@
 # ---
 # name: test_buttons[yna5x1][button.ozmo_950_relocate:entity-registry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
@@ -452,6 +471,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Relocate',
     'options': dict({
     }),
     'original_device_class': None,
@@ -469,7 +489,7 @@
 # name: test_buttons[yna5x1][button.ozmo_950_relocate:state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Ozmo 950 Relocate',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Ozmo 950 Relocate',
     }),
     'context': <ANY>,
     'entity_id': 'button.ozmo_950_relocate',
@@ -481,8 +501,9 @@
 # ---
 # name: test_buttons[yna5x1][button.ozmo_950_reset_filter_lifespan:entity-registry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
@@ -500,6 +521,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Reset filter lifespan',
     'options': dict({
     }),
     'original_device_class': None,
@@ -517,7 +539,7 @@
 # name: test_buttons[yna5x1][button.ozmo_950_reset_filter_lifespan:state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Ozmo 950 Reset filter lifespan',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Ozmo 950 Reset filter lifespan',
     }),
     'context': <ANY>,
     'entity_id': 'button.ozmo_950_reset_filter_lifespan',
@@ -529,8 +551,9 @@
 # ---
 # name: test_buttons[yna5x1][button.ozmo_950_reset_main_brush_lifespan:entity-registry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
@@ -548,6 +571,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Reset main brush lifespan',
     'options': dict({
     }),
     'original_device_class': None,
@@ -565,7 +589,7 @@
 # name: test_buttons[yna5x1][button.ozmo_950_reset_main_brush_lifespan:state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Ozmo 950 Reset main brush lifespan',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Ozmo 950 Reset main brush lifespan',
     }),
     'context': <ANY>,
     'entity_id': 'button.ozmo_950_reset_main_brush_lifespan',
@@ -577,8 +601,9 @@
 # ---
 # name: test_buttons[yna5x1][button.ozmo_950_reset_side_brush_lifespan:entity-registry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
@@ -596,6 +621,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': 'Reset side brush lifespan',
     'options': dict({
     }),
     'original_device_class': None,
@@ -613,7 +639,7 @@
 # name: test_buttons[yna5x1][button.ozmo_950_reset_side_brush_lifespan:state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Ozmo 950 Reset side brush lifespan',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Ozmo 950 Reset side brush lifespan',
     }),
     'context': <ANY>,
     'entity_id': 'button.ozmo_950_reset_side_brush_lifespan',

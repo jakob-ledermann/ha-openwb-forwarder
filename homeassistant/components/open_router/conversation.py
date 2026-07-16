@@ -1,6 +1,6 @@
 """Conversation support for OpenRouter."""
 
-from typing import Literal
+from typing import Literal, override
 
 from homeassistant.components import conversation
 from homeassistant.config_entries import ConfigSubentry
@@ -20,6 +20,8 @@ async def async_setup_entry(
 ) -> None:
     """Set up conversation entities."""
     for subentry_id, subentry in config_entry.subentries.items():
+        if subentry.subentry_type != "conversation":
+            continue
         async_add_entities(
             [OpenRouterConversationEntity(config_entry, subentry)],
             config_subentry_id=subentry_id,
@@ -40,10 +42,12 @@ class OpenRouterConversationEntity(OpenRouterEntity, conversation.ConversationEn
             )
 
     @property
+    @override
     def supported_languages(self) -> list[str] | Literal["*"]:
         """Return a list of supported languages."""
         return MATCH_ALL
 
+    @override
     async def _async_handle_message(
         self,
         user_input: conversation.ConversationInput,

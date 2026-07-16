@@ -3,10 +3,11 @@
 from collections.abc import Callable
 from datetime import datetime
 import logging
-from typing import Any
+from typing import Any, override
 
 from pypoint import PointSession
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util.dt import parse_datetime
@@ -15,17 +16,24 @@ from .const import DOMAIN, SCAN_INTERVAL
 
 _LOGGER = logging.getLogger(__name__)
 
+type PointConfigEntry = ConfigEntry[PointDataUpdateCoordinator]
+
 
 class PointDataUpdateCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
     """Class to manage fetching Point data from the API."""
 
-    def __init__(self, hass: HomeAssistant, point: PointSession) -> None:
+    config_entry: PointConfigEntry
+
+    def __init__(
+        self, hass: HomeAssistant, point: PointSession, config_entry: PointConfigEntry
+    ) -> None:
         """Initialize."""
         super().__init__(
             hass,
             _LOGGER,
             name=DOMAIN,
             update_interval=SCAN_INTERVAL,
+            config_entry=config_entry,
         )
         self.point = point
         self.device_updates: dict[str, datetime] = {}
@@ -35,6 +43,7 @@ class PointDataUpdateCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]
         self.new_device_callbacks: list[Callable[[str], None]] = []
         self.data: dict[str, dict[str, Any]] = {}
 
+    @override
     async def _async_update_data(self) -> dict[str, dict[str, Any]]:
         if not await self.point.update():
             raise UpdateFailed("Failed to fetch data from Point")

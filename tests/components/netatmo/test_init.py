@@ -10,12 +10,23 @@ from pyatmo.const import ALL_SCOPES
 import pytest
 from syrupy.assertion import SnapshotAssertion
 
-from homeassistant.components import cloud
+from homeassistant.components import cloud, webhook
 from homeassistant.components.netatmo import DOMAIN
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_WEBHOOK_ID, Platform
 from homeassistant.core import CoreState, HomeAssistant
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.exceptions import (
+    OAuth2TokenRequestReauthError,
+    ServiceValidationError,
+)
+from homeassistant.helpers import (
+    device_registry as dr,
+    entity_registry as er,
+    issue_registry as ir,
+)
+from homeassistant.helpers.config_entry_oauth2_flow import (
+    ImplementationUnavailableError,
+)
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
@@ -65,16 +76,18 @@ async def test_setup_component(
             "homeassistant.components.netatmo.api.AsyncConfigEntryNetatmoAuth",
         ) as mock_auth,
         patch(
-            "homeassistant.helpers.config_entry_oauth2_flow.async_get_config_entry_implementation",
+            "homeassistant.components.netatmo.async_get_config_entry_implementation",
         ) as mock_impl,
-        patch("homeassistant.components.netatmo.webhook_generate_url") as mock_webhook,
+        patch(
+            "homeassistant.components.netatmo.webhook.webhook_generate_url"
+        ) as mock_webhook,
     ):
         mock_auth.return_value.async_post_api_request.side_effect = partial(
             fake_post_request, hass
         )
         mock_auth.return_value.async_addwebhook.side_effect = AsyncMock()
         mock_auth.return_value.async_dropwebhook.side_effect = AsyncMock()
-        assert await async_setup_component(hass, "netatmo", {})
+        assert await async_setup_component(hass, DOMAIN, {})
 
     await hass.async_block_till_done()
 
@@ -108,20 +121,22 @@ async def test_setup_component_with_config(
 
     with (
         patch(
-            "homeassistant.helpers.config_entry_oauth2_flow.async_get_config_entry_implementation",
+            "homeassistant.components.netatmo.async_get_config_entry_implementation",
         ) as mock_impl,
-        patch("homeassistant.components.netatmo.webhook_generate_url") as mock_webhook,
+        patch(
+            "homeassistant.components.netatmo.webhook.webhook_generate_url"
+        ) as mock_webhook,
         patch(
             "homeassistant.components.netatmo.api.AsyncConfigEntryNetatmoAuth",
         ) as mock_auth,
-        patch("homeassistant.components.netatmo.data_handler.PLATFORMS", ["sensor"]),
+        patch("homeassistant.components.netatmo.coordinator.PLATFORMS", ["sensor"]),
     ):
         mock_auth.return_value.async_post_api_request.side_effect = fake_post
         mock_auth.return_value.async_addwebhook.side_effect = AsyncMock()
         mock_auth.return_value.async_dropwebhook.side_effect = AsyncMock()
 
         assert await async_setup_component(
-            hass, "netatmo", {"netatmo": {"client_id": "123", "client_secret": "abc"}}
+            hass, DOMAIN, {"netatmo": {"client_id": "123", "client_secret": "abc"}}
         )
 
         await hass.async_block_till_done()
@@ -154,7 +169,7 @@ async def test_setup_component_with_webhook(
     await simulate_webhook(hass, webhook_id, FAKE_WEBHOOK_ACTIVATION)
 
     # Assert webhook is established successfully
-    climate_entity_livingroom = "climate.livingroom"
+    climate_entity_livingroom = "climate.livingroom_livingroom"
     assert hass.states.get(climate_entity_livingroom).state == "auto"
     await simulate_webhook(hass, webhook_id, FAKE_WEBHOOK)
     assert hass.states.get(climate_entity_livingroom).state == "heat"
@@ -165,6 +180,69 @@ async def test_setup_component_with_webhook(
     await hass.async_block_till_done()
     assert len(hass.states.async_all()) == 0
     assert len(hass.config_entries.async_entries(DOMAIN)) == 0
+
+
+async def test_no_deprecation_issue_on_setup(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    netatmo_auth: AsyncMock,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the automatic webhook lifecycle does not raise the deprecation issue."""
+    with selected_platforms([Platform.CLIMATE]):
+        assert await hass.config_entries.async_setup(config_entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert not issue_registry.async_get_issue(
+        DOMAIN, "deprecated_service_register_webhook"
+    )
+    assert not issue_registry.async_get_issue(
+        DOMAIN, "deprecated_service_unregister_webhook"
+    )
+
+
+@pytest.mark.parametrize(
+    ("service", "expected_registered"),
+    [
+        pytest.param("register_webhook", True, id="register"),
+        pytest.param("unregister_webhook", False, id="unregister"),
+    ],
+)
+async def test_deprecated_webhook_service(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    netatmo_auth: AsyncMock,
+    issue_registry: ir.IssueRegistry,
+    service: str,
+    expected_registered: bool,
+) -> None:
+    """Test the deprecated webhook actions still work and raise a repair issue."""
+    with selected_platforms([Platform.CLIMATE]):
+        assert await hass.config_entries.async_setup(config_entry.entry_id)
+        await hass.async_block_till_done()
+
+        webhook_id = config_entry.data[CONF_WEBHOOK_ID]
+        assert webhook_id in hass.data[webhook.DOMAIN]
+
+        # register_webhook re-registers the already-active webhook without
+        # raising; unregister_webhook tears it down.
+        await hass.services.async_call(DOMAIN, service, blocking=True)
+
+        assert (webhook_id in hass.data[webhook.DOMAIN]) is expected_registered
+
+    assert issue_registry.async_get_issue(DOMAIN, f"deprecated_service_{service}")
+
+
+@pytest.mark.parametrize("service", ["register_webhook", "unregister_webhook"])
+async def test_deprecated_webhook_service_not_loaded(
+    hass: HomeAssistant,
+    service: str,
+) -> None:
+    """Test calling a webhook action without a loaded entry raises."""
+    await async_setup_component(hass, DOMAIN, {})
+
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(DOMAIN, service, blocking=True)
 
 
 async def test_setup_without_https(
@@ -181,10 +259,10 @@ async def test_setup_without_https(
             "homeassistant.components.netatmo.api.AsyncConfigEntryNetatmoAuth"
         ) as mock_auth,
         patch(
-            "homeassistant.helpers.config_entry_oauth2_flow.async_get_config_entry_implementation",
+            "homeassistant.components.netatmo.async_get_config_entry_implementation",
         ),
         patch(
-            "homeassistant.components.netatmo.webhook_generate_url"
+            "homeassistant.components.netatmo.webhook.webhook_generate_url"
         ) as mock_async_generate_url,
     ):
         mock_auth.return_value.async_post_api_request.side_effect = partial(
@@ -192,7 +270,7 @@ async def test_setup_without_https(
         )
         mock_async_generate_url.return_value = "http://example.com"
         assert await async_setup_component(
-            hass, "netatmo", {"netatmo": {"client_id": "123", "client_secret": "abc"}}
+            hass, DOMAIN, {"netatmo": {"client_id": "123", "client_secret": "abc"}}
         )
 
         await hass.async_block_till_done()
@@ -223,19 +301,19 @@ async def test_setup_with_cloud(
         patch(
             "homeassistant.components.netatmo.api.AsyncConfigEntryNetatmoAuth"
         ) as mock_auth,
-        patch("homeassistant.components.netatmo.data_handler.PLATFORMS", []),
+        patch("homeassistant.components.netatmo.coordinator.PLATFORMS", []),
         patch(
-            "homeassistant.helpers.config_entry_oauth2_flow.async_get_config_entry_implementation",
+            "homeassistant.components.netatmo.async_get_config_entry_implementation",
         ),
         patch(
-            "homeassistant.components.netatmo.webhook_generate_url",
+            "homeassistant.components.netatmo.webhook.webhook_generate_url",
         ),
     ):
         mock_auth.return_value.async_post_api_request.side_effect = partial(
             fake_post_request, hass
         )
         assert await async_setup_component(
-            hass, "netatmo", {"netatmo": {"client_id": "123", "client_secret": "abc"}}
+            hass, DOMAIN, {"netatmo": {"client_id": "123", "client_secret": "abc"}}
         )
         assert cloud.async_active_subscription(hass) is True
         assert cloud.async_is_connected(hass) is True
@@ -293,12 +371,12 @@ async def test_setup_with_cloudhook(hass: HomeAssistant) -> None:
         patch(
             "homeassistant.components.netatmo.api.AsyncConfigEntryNetatmoAuth"
         ) as mock_auth,
-        patch("homeassistant.components.netatmo.data_handler.PLATFORMS", []),
+        patch("homeassistant.components.netatmo.coordinator.PLATFORMS", []),
         patch(
-            "homeassistant.helpers.config_entry_oauth2_flow.async_get_config_entry_implementation",
+            "homeassistant.components.netatmo.async_get_config_entry_implementation",
         ),
         patch(
-            "homeassistant.components.netatmo.webhook_generate_url",
+            "homeassistant.components.netatmo.webhook.webhook_generate_url",
         ),
     ):
         mock_auth.return_value.async_post_api_request.side_effect = partial(
@@ -306,7 +384,7 @@ async def test_setup_with_cloudhook(hass: HomeAssistant) -> None:
         )
         mock_auth.return_value.async_addwebhook.side_effect = AsyncMock()
         mock_auth.return_value.async_dropwebhook.side_effect = AsyncMock()
-        assert await async_setup_component(hass, "netatmo", {})
+        assert await async_setup_component(hass, DOMAIN, {})
         assert cloud.async_active_subscription(hass) is True
 
         assert (
@@ -340,17 +418,19 @@ async def test_setup_component_with_delay(
             "pyatmo.AbstractAsyncAuth.async_dropwebhook", side_effect=AsyncMock()
         ) as mock_dropwebhook,
         patch(
-            "homeassistant.helpers.config_entry_oauth2_flow.async_get_config_entry_implementation",
+            "homeassistant.components.netatmo.async_get_config_entry_implementation",
         ) as mock_impl,
-        patch("homeassistant.components.netatmo.webhook_generate_url") as mock_webhook,
+        patch(
+            "homeassistant.components.netatmo.webhook.webhook_generate_url"
+        ) as mock_webhook,
         patch(
             "pyatmo.AbstractAsyncAuth.async_post_api_request",
             side_effect=partial(fake_post_request, hass),
         ) as mock_post_api_request,
-        patch("homeassistant.components.netatmo.data_handler.PLATFORMS", ["light"]),
+        patch("homeassistant.components.netatmo.coordinator.PLATFORMS", ["light"]),
     ):
         assert await async_setup_component(
-            hass, "netatmo", {"netatmo": {"client_id": "123", "client_secret": "abc"}}
+            hass, DOMAIN, {"netatmo": {"client_id": "123", "client_secret": "abc"}}
         )
 
         await hass.async_block_till_done()
@@ -410,16 +490,18 @@ async def test_setup_component_invalid_token_scope(hass: HomeAssistant) -> None:
             "homeassistant.components.netatmo.api.AsyncConfigEntryNetatmoAuth",
         ) as mock_auth,
         patch(
-            "homeassistant.helpers.config_entry_oauth2_flow.async_get_config_entry_implementation",
+            "homeassistant.components.netatmo.async_get_config_entry_implementation",
         ) as mock_impl,
-        patch("homeassistant.components.netatmo.webhook_generate_url") as mock_webhook,
+        patch(
+            "homeassistant.components.netatmo.webhook.webhook_generate_url"
+        ) as mock_webhook,
     ):
         mock_auth.return_value.async_post_api_request.side_effect = partial(
             fake_post_request, hass
         )
         mock_auth.return_value.async_addwebhook.side_effect = AsyncMock()
         mock_auth.return_value.async_dropwebhook.side_effect = AsyncMock()
-        assert await async_setup_component(hass, "netatmo", {})
+        assert await async_setup_component(hass, DOMAIN, {})
 
     await hass.async_block_till_done()
 
@@ -443,7 +525,7 @@ async def test_setup_component_invalid_token(
     """Test handling of invalid token."""
 
     async def fake_ensure_valid_token(*args, **kwargs):
-        raise aiohttp.ClientResponseError(
+        raise OAuth2TokenRequestReauthError(
             request_info=aiohttp.client.RequestInfo(
                 url="http://example.com",
                 method="GET",
@@ -452,6 +534,7 @@ async def test_setup_component_invalid_token(
             ),
             status=400,
             history=(),
+            domain="netatmo",
         )
 
     with (
@@ -459,12 +542,12 @@ async def test_setup_component_invalid_token(
             "homeassistant.components.netatmo.api.AsyncConfigEntryNetatmoAuth",
         ) as mock_auth,
         patch(
-            "homeassistant.helpers.config_entry_oauth2_flow.async_get_config_entry_implementation",
+            "homeassistant.components.netatmo.async_get_config_entry_implementation",
         ) as mock_impl,
-        patch("homeassistant.components.netatmo.webhook_generate_url") as mock_webhook,
         patch(
-            "homeassistant.helpers.config_entry_oauth2_flow.OAuth2Session"
-        ) as mock_session,
+            "homeassistant.components.netatmo.webhook.webhook_generate_url"
+        ) as mock_webhook,
+        patch("homeassistant.components.netatmo.OAuth2Session") as mock_session,
     ):
         mock_auth.return_value.async_post_api_request.side_effect = partial(
             fake_post_request, hass
@@ -474,7 +557,7 @@ async def test_setup_component_invalid_token(
         mock_session.return_value.async_ensure_token_valid.side_effect = (
             fake_ensure_valid_token
         )
-        assert await async_setup_component(hass, "netatmo", {})
+        assert await async_setup_component(hass, DOMAIN, {})
 
     await hass.async_block_till_done()
 
@@ -543,7 +626,7 @@ async def test_device_remove_devices(
 
         await hass.async_block_till_done()
 
-    climate_entity_livingroom = "climate.livingroom"
+    climate_entity_livingroom = "climate.livingroom_livingroom"
     entity = entity_registry.async_get(climate_entity_livingroom)
 
     device_entry = device_registry.async_get(entity.device_id)
@@ -557,3 +640,19 @@ async def test_device_remove_devices(
     )
     response = await client.remove_device(dead_device_entry.id, config_entry.entry_id)
     assert response["success"]
+
+
+async def test_oauth_implementation_not_available(
+    hass: HomeAssistant, config_entry: MockConfigEntry
+) -> None:
+    """Test that unavailable OAuth implementation raises ConfigEntryNotReady."""
+    config_entry.add_to_hass(hass)
+
+    with patch(
+        "homeassistant.components.netatmo.async_get_config_entry_implementation",
+        side_effect=ImplementationUnavailableError,
+    ):
+        await hass.config_entries.async_setup(config_entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert config_entry.state is ConfigEntryState.SETUP_RETRY

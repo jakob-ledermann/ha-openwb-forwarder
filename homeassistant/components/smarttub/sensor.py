@@ -1,12 +1,13 @@
 """Platform for sensor integration."""
 
 from enum import Enum
-from typing import Any
+from typing import Any, override
 
 import smarttub
 import voluptuous as vol
 
 from homeassistant.components.sensor import SensorEntity
+from homeassistant.const import ATTR_MODE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv, entity_platform
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -14,12 +15,11 @@ from homeassistant.helpers.typing import VolDictType
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .controller import SmartTubConfigEntry
-from .entity import SmartTubSensorBase
+from .entity import SmartTubOnboardSensorBase
 
 # the desired duration, in hours, of the cycle
 ATTR_DURATION = "duration"
 ATTR_CYCLE_LAST_UPDATED = "cycle_last_updated"
-ATTR_MODE = "mode"
 # the hour of the day at which to start the cycle (0-23)
 ATTR_START_HOUR = "start_hour"
 
@@ -32,6 +32,8 @@ SET_PRIMARY_FILTRATION_SCHEMA = vol.All(
         },
     ),
 )
+
+PARALLEL_UPDATES = 0
 
 SET_SECONDARY_FILTRATION_SCHEMA: VolDictType = {
     vol.Required(ATTR_MODE): vol.In(
@@ -56,16 +58,16 @@ async def async_setup_entry(
     for spa in controller.spas:
         entities.extend(
             [
-                SmartTubSensor(controller.coordinator, spa, "State", "state"),
-                SmartTubSensor(
+                SmartTubBuiltinSensor(controller.coordinator, spa, "State", "state"),
+                SmartTubBuiltinSensor(
                     controller.coordinator, spa, "Flow Switch", "flow_switch"
                 ),
-                SmartTubSensor(controller.coordinator, spa, "Ozone", "ozone"),
-                SmartTubSensor(controller.coordinator, spa, "UV", "uv"),
-                SmartTubSensor(
+                SmartTubBuiltinSensor(controller.coordinator, spa, "Ozone", "ozone"),
+                SmartTubBuiltinSensor(controller.coordinator, spa, "UV", "uv"),
+                SmartTubBuiltinSensor(
                     controller.coordinator, spa, "Blowout Cycle", "blowout_cycle"
                 ),
-                SmartTubSensor(
+                SmartTubBuiltinSensor(
                     controller.coordinator, spa, "Cleanup Cycle", "cleanup_cycle"
                 ),
                 SmartTubPrimaryFiltrationCycle(controller.coordinator, spa),
@@ -90,10 +92,22 @@ async def async_setup_entry(
     )
 
 
-class SmartTubSensor(SmartTubSensorBase, SensorEntity):
+class SmartTubBuiltinSensor(SmartTubOnboardSensorBase, SensorEntity):
     """Generic class for SmartTub status sensors."""
 
+    def __init__(
+        self,
+        coordinator: DataUpdateCoordinator[dict[str, Any]],
+        spa: smarttub.Spa,
+        sensor_name: str,
+        state_key: str,
+    ) -> None:
+        """Initialize the entity."""
+        super().__init__(coordinator, spa, sensor_name, state_key)
+        self._attr_translation_key = state_key
+
     @property
+    @override
     def native_value(self) -> str | None:
         """Return the current state of the sensor."""
         if self._state is None:
@@ -105,7 +119,7 @@ class SmartTubSensor(SmartTubSensorBase, SensorEntity):
         return self._state.lower()
 
 
-class SmartTubPrimaryFiltrationCycle(SmartTubSensor):
+class SmartTubPrimaryFiltrationCycle(SmartTubBuiltinSensor):
     """The primary filtration cycle."""
 
     def __init__(
@@ -115,6 +129,7 @@ class SmartTubPrimaryFiltrationCycle(SmartTubSensor):
         super().__init__(
             coordinator, spa, "Primary Filtration Cycle", "primary_filtration"
         )
+        self._attr_translation_key = "primary_filtration_cycle"
 
     @property
     def cycle(self) -> smarttub.SpaPrimaryFiltrationCycle:
@@ -122,11 +137,13 @@ class SmartTubPrimaryFiltrationCycle(SmartTubSensor):
         return self._state
 
     @property
+    @override
     def native_value(self) -> str:
         """Return the current state of the sensor."""
         return self.cycle.status.name.lower()
 
     @property
+    @override
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return the state attributes."""
         return {
@@ -145,7 +162,7 @@ class SmartTubPrimaryFiltrationCycle(SmartTubSensor):
         await self.coordinator.async_request_refresh()
 
 
-class SmartTubSecondaryFiltrationCycle(SmartTubSensor):
+class SmartTubSecondaryFiltrationCycle(SmartTubBuiltinSensor):
     """The secondary filtration cycle."""
 
     def __init__(
@@ -155,6 +172,7 @@ class SmartTubSecondaryFiltrationCycle(SmartTubSensor):
         super().__init__(
             coordinator, spa, "Secondary Filtration Cycle", "secondary_filtration"
         )
+        self._attr_translation_key = "secondary_filtration_cycle"
 
     @property
     def cycle(self) -> smarttub.SpaSecondaryFiltrationCycle:
@@ -162,11 +180,13 @@ class SmartTubSecondaryFiltrationCycle(SmartTubSensor):
         return self._state
 
     @property
+    @override
     def native_value(self) -> str:
         """Return the current state of the sensor."""
         return self.cycle.status.name.lower()
 
     @property
+    @override
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return the state attributes."""
         return {

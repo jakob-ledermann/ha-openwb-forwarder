@@ -21,7 +21,6 @@
         '123456789ABCDEFGH',
       ),
     }),
-    'is_new': False,
     'labels': set({
     }),
     'manufacturer': 'TP-Link',
@@ -31,18 +30,18 @@
     'name_by_user': None,
     'primary_config_entry': <ANY>,
     'serial_number': None,
-    'suggested_area': None,
     'sw_version': '1.0.0',
     'via_device_id': None,
   })
 # ---
 # name: test_states[siren.hub-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'available_tones': tuple(
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: tuple(
         'Foo',
         'Bar',
       ),
@@ -62,6 +61,7 @@
     'labels': set({
     }),
     'name': None,
+    'object_id_base': None,
     'options': dict({
     }),
     'original_device_class': None,
@@ -79,12 +79,12 @@
 # name: test_states[siren.hub-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'available_tones': tuple(
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: tuple(
         'Foo',
         'Bar',
       ),
-      'friendly_name': 'hub',
-      'supported_features': <SirenEntityFeature: 31>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'hub',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 31>,
     }),
     'context': <ANY>,
     'entity_id': 'siren.hub',
