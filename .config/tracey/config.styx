@@ -1,0 +1,18 @@
+# Tracey configuration for OpenWB integration spec coverage tracking
+
+# Specification files to scan for requirements
+specs = [
+  "homeassistant/components/openwb/spec/*.md"
+]
+
+# Source files to scan for requirement references
+sources = [
+  "homeassistant/components/openwb/*.py"
+  "tests/components/openwb/*.py"
+]
+
+# Requirement marker pattern (r[req.id])
+marker = "r\\[([\\w.]+)\\]"
+
+# Output format
+output = "tracey-report.md"
