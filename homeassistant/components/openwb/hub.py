@@ -4,6 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 import json
 import logging
+import re
 
 import paho.mqtt.client as mqtt
 
@@ -200,11 +201,11 @@ class Hub:
             _LOGGER.debug("Failed to parse message on %s", topic)
             return
 
-        if "/system/device/+/component/+/config" in topic:
+        if re.search(r"/device/.+/component/.+/config$", topic):
             self._handle_component_config(topic, payload)
-        elif "/system/device/+/config" in topic:
+        elif re.search(r"/device/.+/config$", topic):
             self._handle_device_config(topic, payload)
-        elif "/vehicle/+/soc_module/config" in topic:
+        elif re.search(r"/vehicle/.+/soc_module/config$", topic):
             self._handle_vehicle_config(topic, payload)
         elif "/get/firmware_version" in topic:
             self._handle_firmware_version(topic, payload)
