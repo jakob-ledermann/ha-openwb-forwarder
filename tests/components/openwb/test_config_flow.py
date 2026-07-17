@@ -82,9 +82,7 @@ async def test_form_cannot_connect(
 
 
 # r[verify cfg.unique]
-async def test_form_unique_id(
-    hass: HomeAssistant, mock_setup_entry: AsyncMock
-) -> None:
+async def test_form_unique_id(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> None:
     """Test that duplicate entries for the same host are prevented."""
     MockConfigEntry(
         domain=DOMAIN,
