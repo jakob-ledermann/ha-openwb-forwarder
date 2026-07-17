@@ -2,6 +2,8 @@
 
 from unittest.mock import AsyncMock, patch
 
+import pytest
+
 from homeassistant import config_entries
 from homeassistant.components.openwb.config_flow import CannotConnect
 from homeassistant.components.openwb.const import DOMAIN
@@ -21,27 +23,48 @@ MOCK_USER_INPUT = {
 
 # r[verify cfg.setup] r[verify cfg.host] r[verify cfg.port] r[verify cfg.auth]
 # r[verify qs.config-flow]
-async def test_form(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> None:
-    """Test we get the form and can create an entry."""
+@pytest.mark.parametrize(
+    "host",
+    [
+        pytest.param("192.168.1.100", id="ipv4"),
+        pytest.param("openwb.local", id="hostname"),
+        pytest.param("my-wallbox", id="short-hostname"),
+    ],
+)
+async def test_form(
+    hass: HomeAssistant,
+    mock_setup_entry: AsyncMock,
+    host: str,
+) -> None:
+    """Property: For ANY valid host value provided in the config flow user
+    step, if validate_input succeeds, the resulting config entry MUST
+    have title 'OpenWB ({host})' and data containing the provided host,
+    and exactly one setup call MUST have been made.
+    """
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {}
 
+    user_input = {
+        CONF_HOST: host,
+        CONF_PORT: 1883,
+    }
+
     with patch(
         "homeassistant.components.openwb.config_flow.validate_input",
-        return_value={"title": "OpenWB (192.168.1.100)"},
+        return_value={"title": f"OpenWB ({host})"},
     ):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
-            MOCK_USER_INPUT,
+            user_input,
         )
         await hass.async_block_till_done()
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["title"] == "OpenWB (192.168.1.100)"
-    assert result["data"] == MOCK_USER_INPUT
+    assert result["title"] == f"OpenWB ({host})"
+    assert result["data"] == user_input
     assert len(mock_setup_entry.mock_calls) == 1
 
 
@@ -49,7 +72,11 @@ async def test_form(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> None:
 async def test_form_cannot_connect(
     hass: HomeAssistant, mock_setup_entry: AsyncMock
 ) -> None:
-    """Test we handle cannot connect error."""
+    """Property: For ANY config flow submission where validate_input raises
+    CannotConnect, the flow MUST return to the form step with an error
+    dict containing {'base': 'cannot_connect'}, and MUST NOT create
+    a config entry.
+    """
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
@@ -83,13 +110,27 @@ async def test_form_cannot_connect(
 
 
 # r[verify cfg.unique] r[verify qs.unique-config-entry]
-async def test_form_unique_id(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> None:
-    """Test that duplicate entries for the same host are prevented."""
+@pytest.mark.parametrize(
+    "existing_host",
+    [
+        pytest.param("192.168.1.100", id="same-ipv4"),
+        pytest.param("openwb.local", id="hostname"),
+    ],
+)
+async def test_form_unique_id(
+    hass: HomeAssistant,
+    mock_setup_entry: AsyncMock,
+    existing_host: str,
+) -> None:
+    """Property: For ANY config flow submission where the provided host
+    matches the host of an already-configured entry, the flow MUST abort
+    with reason 'already_configured' and MUST NOT create a new entry.
+    """
     MockConfigEntry(
         domain=DOMAIN,
-        data={CONF_HOST: "192.168.1.100"},
-        title="OpenWB (192.168.1.100)",
-        unique_id="192.168.1.100",
+        data={CONF_HOST: existing_host},
+        title=f"OpenWB ({existing_host})",
+        unique_id=existing_host,
     ).add_to_hass(hass)
 
     result = await hass.config_entries.flow.async_init(
@@ -98,11 +139,11 @@ async def test_form_unique_id(hass: HomeAssistant, mock_setup_entry: AsyncMock) 
 
     with patch(
         "homeassistant.components.openwb.config_flow.validate_input",
-        return_value={"title": "OpenWB (192.168.1.100)"},
+        return_value={"title": f"OpenWB ({existing_host})"},
     ):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
-            MOCK_USER_INPUT,
+            {CONF_HOST: existing_host, CONF_PORT: 1883},
         )
 
     assert result["type"] is FlowResultType.ABORT
@@ -110,10 +151,29 @@ async def test_form_unique_id(hass: HomeAssistant, mock_setup_entry: AsyncMock) 
 
 
 # r[verify cfg.auth]
+@pytest.mark.parametrize(
+    "user_input",
+    [
+        pytest.param(
+            {CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+            id="no-auth",
+        ),
+        pytest.param(
+            {CONF_HOST: "192.168.1.100", CONF_PORT: 1883, CONF_USERNAME: "user"},
+            id="username-only",
+        ),
+    ],
+)
 async def test_form_optional_auth(
-    hass: HomeAssistant, mock_setup_entry: AsyncMock
+    hass: HomeAssistant,
+    mock_setup_entry: AsyncMock,
+    user_input: dict,
 ) -> None:
-    """Test form works without auth credentials."""
+    """Property: For ANY config flow submission where authentication fields
+    (username, password) are omitted or partially provided, the flow MUST
+    NOT reject the submission. The resulting entry data MUST contain only
+    the fields that were provided.
+    """
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
@@ -124,20 +184,27 @@ async def test_form_optional_auth(
     ):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
-            {CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+            user_input,
         )
         await hass.async_block_till_done()
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "OpenWB (192.168.1.100)"
-    assert result["data"][CONF_HOST] == "192.168.1.100"
-    assert CONF_USERNAME not in result["data"]
+    for key in user_input:
+        assert result["data"][key] == user_input[key]
+    assert CONF_USERNAME not in result["data"] or result["data"][
+        CONF_USERNAME
+    ] == user_input.get(CONF_USERNAME)
     assert CONF_PASSWORD not in result["data"]
 
 
 # r[verify err.reauth] r[verify qs.reauthentication-flow]
 async def test_reauth_flow(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> None:
-    """Test reauthentication flow updates credentials."""
+    """Property: For ANY reauthentication flow initiated for a valid config
+    entry, the flow MUST present a form step, accept new credentials,
+    validate them, update the entry's data, and abort with reason
+    'reauth_successful'.
+    """
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
@@ -180,7 +247,11 @@ async def test_reauth_flow(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> 
 async def test_reauth_flow_cannot_connect(
     hass: HomeAssistant, mock_setup_entry: AsyncMock
 ) -> None:
-    """Test reauthentication flow handles connection error."""
+    """Property: For ANY reauthentication flow where the new credentials fail
+    validation (CannotConnect), the flow MUST return to the form step
+    with error {'base': 'cannot_connect'} and MUST NOT update the
+    entry's data.
+    """
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},

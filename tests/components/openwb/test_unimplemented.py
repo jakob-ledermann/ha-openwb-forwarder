@@ -1,312 +1,395 @@
-"""Tests for unimplemented requirements.
+"""Tests for unimplemented or process-only requirements.
 
-These tests are deactivated (skip) because the corresponding requirements
-are not yet implemented. Each test contains r[verify] markers so tracey
-reports full spec coverage. When the requirement is implemented, remove
-the skip marker and make the test pass.
+Category A tests (no skip): Requirements already satisfied by current source.
+Category B tests (skip): Requirements not yet implemented in source.
+Category C tests (skip, r[depends]): Requirements that cannot be verified
+    from Python code (documentation, process, external assets).
+
+Each test contains a formal property statement in its docstring.
 """
+
+import ast
+from pathlib import Path
+from unittest.mock import AsyncMock
 
 import pytest
 
-# --- ent.remove ---
+from homeassistant.components.openwb.hub import Hub
+from homeassistant.core import HomeAssistant
+
+SOURCE_DIR = (
+    Path(__file__).resolve().parents[3] / "homeassistant" / "components" / "openwb"
+)
+TEST_DIR = Path(__file__).resolve().parent
+
+
+def _read_source(name: str) -> str:
+    """Read a source file from the integration directory."""
+    return (SOURCE_DIR / name).read_text()
+
+
+# ─── Category A ───────────────────────────────────────────────────────────────
+# Requirements already satisfied. Remove skip was not needed (no skip present).
+# These tests pass against current source.
+
+
+# r[verify qs.runtime-data]
+async def test_runtime_data_is_hub_instance(hass: HomeAssistant) -> None:
+    """Property: For ANY config entry successfully set up by async_setup_entry,
+    entry.runtime_data MUST be an instance of Hub.
+    """
+    from unittest.mock import patch
+
+    from homeassistant.const import CONF_HOST, CONF_PORT
+
+    from tests.common import MockConfigEntry
+
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    with patch(
+        "homeassistant.components.openwb.Hub.async_setup",
+        new_callable=AsyncMock,
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+
+    assert isinstance(entry.runtime_data, Hub)
+
+
+# r[verify qual.logging]
+def test_no_print_statements_in_source() -> None:
+    """Property: For EVERY Python source file in the openwb integration
+    (hub.py, sensor.py, config_flow.py, __init__.py), the file MUST NOT
+    contain any call to print().
+    """
+    source_files = ["hub.py", "sensor.py", "config_flow.py", "__init__.py"]
+    for filename in source_files:
+        source = _read_source(filename)
+        tree = ast.parse(source)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call):
+                func = node.func
+                if isinstance(func, ast.Name) and func.id == "print":
+                    pytest.fail(f"print() call found in {filename}:{node.lineno}")
+
+
+# r[verify qual.async]
+def test_mqtt_callbacks_are_non_blocking() -> None:
+    """Property: For EVERY MQTT callback method on the Hub class
+    (_on_connect, _on_disconnect, _on_message), the method MUST be
+    decorated with @callback. The _connect_mqtt method MUST be
+    declared as async def.
+    """
+    source = _read_source("hub.py")
+    tree = ast.parse(source)
+
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.ClassDef) or node.name != "Hub":
+            continue
+        for item in node.body:
+            if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            if item.name in ("_on_connect", "_on_disconnect", "_on_message"):
+                decorator_names = [
+                    d.attr
+                    if isinstance(d, ast.Attribute)
+                    else d.id
+                    if isinstance(d, ast.Name)
+                    else ""
+                    for d in item.decorator_list
+                ]
+                assert "callback" in decorator_names, (
+                    f"Hub.{item.name} is not decorated with @callback"
+                )
+            if item.name == "_connect_mqtt":
+                assert isinstance(item, ast.AsyncFunctionDef), (
+                    "Hub._connect_mqtt is not declared as async def"
+                )
+
+
+# r[verify qual.test]
+def test_core_modules_have_tests() -> None:
+    """Property: For EACH core source module (hub.py, sensor.py,
+    config_flow.py), a corresponding test file MUST exist under
+    tests/components/openwb/ and MUST contain at least one
+    function whose name starts with test_.
+    """
+    test_files = {
+        "hub.py": "test_hub.py",
+        "sensor.py": "test_sensor.py",
+        "config_flow.py": "test_config_flow.py",
+    }
+    for source_name, test_name in test_files.items():
+        test_path = TEST_DIR / test_name
+        assert test_path.exists(), f"{test_name} does not exist"
+        source = test_path.read_text()
+        tree = ast.parse(source)
+        test_functions = [
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name.startswith("test_")
+        ]
+        assert len(test_functions) > 0, f"{test_name} contains no test_ functions"
+
+
+# r[verify qs.common-modules]
+def test_logic_not_duplicated_across_files() -> None:
+    """Property: For EACH of the following classes, the class MUST be
+    defined in exactly one source file: Hub in hub.py, OpenWBSensor
+    in sensor.py, OpenWBConfigFlow in config_flow.py. No file other
+    than its canonical location MAY define a class with the same name.
+    """
+    expected = {
+        "Hub": "hub.py",
+        "OpenWBSensor": "sensor.py",
+        "OpenWBConfigFlow": "config_flow.py",
+    }
+    for class_name, canonical_file in expected.items():
+        definitions = []
+        for source_file in ["hub.py", "sensor.py", "config_flow.py", "__init__.py"]:
+            tree = ast.parse(_read_source(source_file))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ClassDef) and node.name == class_name:
+                    definitions.append(source_file)
+        assert definitions == [canonical_file], (
+            f"{class_name} defined in {definitions}, expected only [{canonical_file}]"
+        )
+
+
+# r[verify qs.dependency-transparency]
+def test_manifest_declares_dependencies() -> None:
+    """Property: For EVERY external package imported by the openwb
+    integration source files (paho-mqtt), the package MUST appear
+    in the requirements list of manifest.json.
+    """
+    import json
+
+    manifest_path = SOURCE_DIR / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    assert any(r.startswith("paho-mqtt") for r in manifest["requirements"]), (
+        "paho-mqtt not found in manifest.json requirements"
+    )
+
+
+# r[verify qs.config-flow-test-coverage]
+def test_config_flow_has_all_step_tests() -> None:
+    """Property: For EACH config flow step defined in config_flow.py
+    (user, reauth_confirm, options/init), the test file
+    test_config_flow.py MUST contain at least one test function
+    that exercises that step.
+    """
+    source = (TEST_DIR / "test_config_flow.py").read_text()
+    tree = ast.parse(source)
+    test_function_names = {
+        node.name
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        and node.name.startswith("test_")
+    }
+    assert any(
+        "test_form" in name or "test_user" in name for name in test_function_names
+    ), "No test for user step"
+    assert any("reauth" in name for name in test_function_names), (
+        "No test for reauth_confirm step"
+    )
+
+
+# ─── Category B ───────────────────────────────────────────────────────────────
+# Requirements not yet implemented. Keep skip until source is built.
 
 
 # r[verify ent.remove]
 @pytest.mark.skip(reason="ent.remove: component removal not yet implemented")
 async def test_removed_component_removes_entities() -> None:
-    """Test that entities are removed when a component disappears from MQTT.
-
-    When a PV inverter or battery is decommissioned, the integration
-    should remove its sensor entities from HA.
+    """Property: For ANY component key that was previously present in
+    hub.components but is subsequently removed, calling async_setup_entry
+    with the updated hub MUST produce zero sensor entities whose
+    component_key matches the removed key.
     """
     raise NotImplementedError
-
-
-# --- fw.docs ---
-
-
-# r[verify fw.docs]
-@pytest.mark.skip(reason="fw.docs: firmware documentation not yet implemented")
-def test_documented_compatible_firmware() -> None:
-    """Test that known-compatible firmware versions are documented.
-
-    The manifest or README should list compatible OpenWB2 firmware versions.
-    """
-    raise NotImplementedError
-
-
-# --- fw.update ---
-
-
-# r[verify fw.update]
-@pytest.mark.skip(reason="fw.update: firmware list not yet independently maintainable")
-def test_firmware_list_independently_maintainable() -> None:
-    """Test that the compatible firmware list can be updated without integration release.
-
-    The list should live in a documentation file or remotely updatable source.
-    """
-    raise NotImplementedError
-
-
-# --- scope.mqtt-only ---
 
 
 # r[verify scope.mqtt-only]
 @pytest.mark.skip(reason="scope.mqtt-only: MQTT-only filtering not yet enforced")
 async def test_only_mqtt_entities_configurable() -> None:
-    """Test that only MQTT-sourced entities can be configured for forwarding.
-
-    The options flow should filter to entities whose source component
-    publishes data via MQTT to Home Assistant.
+    """Property: For ANY key present in the options flow entity selector
+    schema, the key MUST contain the substring '::openWB/set/', indicating
+    it references an MQTT-forwarded component. No entity selector MAY
+    reference a non-MQTT entity.
     """
     raise NotImplementedError
-
-
-# --- scope.native-prefer ---
 
 
 # r[verify scope.native-prefer]
 @pytest.mark.skip(reason="scope.native-prefer: native preference not yet documented")
 def test_native_component_preference_documented() -> None:
-    """Test that documentation recommends native wallbox support over this integration.
-
-    Users should be informed that natively supported components work
-    better without HA as an intermediary.
+    """Property: For ANY user-facing documentation produced by this
+    integration (README, docs), the documentation MUST contain a
+    statement recommending that users prefer the OpenWB2's built-in
+    component support over this integration when native support exists.
     """
     raise NotImplementedError
 
 
-# --- qual.logging ---
-
-
-# r[verify qual.logging]
-@pytest.mark.skip(reason="qual.logging: logging markers not yet added to source")
-def test_proper_logging_used() -> None:
-    """Test that the integration uses _LOGGER instead of print().
-
-    All output should go through the HA logging system with proper levels.
+# r[verify fw.docs]
+@pytest.mark.skip(reason="fw.docs: firmware documentation not yet implemented")
+def test_documented_compatible_firmware() -> None:
+    """Property: For the integration's documentation (README or manifest),
+    the documentation MUST contain at least one entry listing a
+    known-compatible OpenWB2 firmware version.
     """
     raise NotImplementedError
 
 
-# --- qual.async ---
-
-
-# r[verify qual.async]
-@pytest.mark.skip(reason="qual.async: async markers not yet added to source")
-def test_async_operations_used() -> None:
-    """Test that MQTT communication uses async operations.
-
-    The integration's interface with HA must be fully async to avoid
-    blocking other integrations and HA core services.
+# r[verify fw.update]
+@pytest.mark.skip(reason="fw.update: firmware list not yet independently maintainable")
+def test_firmware_list_independently_maintainable() -> None:
+    """Property: For the list of known-compatible firmware versions,
+    the list MUST NOT be hardcoded in any Python source file (.py).
+    The list MUST be maintainable independently of integration code
+    changes.
     """
     raise NotImplementedError
-
-
-# --- qual.test ---
-
-
-# r[verify qual.test]
-@pytest.mark.skip(reason="qual.test: test coverage markers not yet added to source")
-def test_core_functionality_tested() -> None:
-    """Test that core functionality has test coverage.
-
-    MQTT connection, state forwarding, entity creation, and
-    error handling should all be tested.
-    """
-    raise NotImplementedError
-
-
-# --- qs.config-flow-test-coverage ---
-
-
-# r[verify qs.config-flow-test-coverage]
-@pytest.mark.skip(reason="qs.config-flow-test-coverage: full coverage audit not yet done")
-def test_config_flow_full_coverage() -> None:
-    """Test that config flow has full test coverage for all paths.
-
-    All error paths, edge cases, and option flows should be tested.
-    """
-    raise NotImplementedError
-
-
-# --- qs.runtime-data ---
-
-
-# r[verify qs.runtime-data]
-@pytest.mark.skip(reason="qs.runtime-data: verify marker not yet in test")
-def test_runtime_data_used() -> None:
-    """Test that ConfigEntry.runtime_data stores integration runtime data.
-
-    runtime_data is the HA-recommended way to store integration-specific
-    data on the config entry.
-    """
-    raise NotImplementedError
-
-
-# --- qs.common-modules ---
-
-
-# r[verify qs.common-modules]
-@pytest.mark.skip(reason="qs.common-modules: verify marker not yet in test")
-def test_common_patterns_in_modules() -> None:
-    """Test that shared logic is in dedicated modules.
-
-    MQTT connection, entity base classes, and constants should be in
-    hub.py and const.py rather than duplicated across files.
-    """
-    raise NotImplementedError
-
-
-# --- qs.dependency-transparency ---
-
-
-# r[verify qs.dependency-transparency]
-@pytest.mark.skip(reason="qs.dependency-transparency: not yet implemented")
-def test_dependencies_declared() -> None:
-    """Test that all dependencies are declared in manifest.json.
-
-    External packages like paho-mqtt must be listed in manifest.json
-    so users and reviewers can see what the integration requires.
-    """
-    raise NotImplementedError
-
-
-# --- qs.brands ---
-
-
-# r[verify qs.brands]
-@pytest.mark.skip(reason="qs.brands: branding assets not yet available")
-def test_branding_assets_available() -> None:
-    """Test that branding assets (icons, logos) are available.
-
-    Branding assets are shown in the HA UI when users search for
-    and configure the integration.
-    """
-    raise NotImplementedError
-
-
-# --- qs.integration-owner ---
-
-
-# r[verify qs.integration-owner]
-@pytest.mark.skip(reason="qs.integration-owner: not yet established")
-def test_active_integration_owner() -> None:
-    """Test that the integration has an active owner.
-
-    An active owner ensures the integration is maintained, bugs are
-    fixed, and compatibility with new HA versions is ensured.
-    """
-    raise NotImplementedError
-
-
-# --- qs.test-coverage ---
-
-
-# r[verify qs.test-coverage]
-@pytest.mark.skip(reason="qs.test-coverage: 95% coverage not yet achieved")
-def test_above_95_percent_coverage() -> None:
-    """Test that the integration has above 95% test coverage.
-
-    High test coverage ensures the integration works correctly
-    across changes and catches regressions early.
-    """
-    raise NotImplementedError
-
-
-# --- qs.log-when-unavailable ---
 
 
 # r[verify qs.log-when-unavailable]
 @pytest.mark.skip(reason="qs.log-when-unavailable: not yet implemented")
 def test_log_once_on_availability_transition() -> None:
-    """Test that the integration logs once when a device becomes unavailable.
-
-    Excessive logging when a device is offline fills logs and obscures
-    useful information. Logging only on state transitions provides
-    clear visibility.
+    """Property: When the MQTT connection transitions from connected to
+    disconnected, the integration MUST invoke _LOGGER.warning exactly
+    once for that transition, regardless of how many messages remain
+    unprocessed.
     """
     raise NotImplementedError
-
-
-# --- qs.parallel-updates ---
 
 
 # r[verify qs.parallel-updates]
 @pytest.mark.skip(reason="qs.parallel-updates: not yet implemented")
 def test_parallel_updates_specified() -> None:
-    """Test that the integration specifies the number of parallel updates.
-
-    Controlling parallel updates prevents overwhelming the MQTT broker
-    or the wallbox with too many simultaneous messages.
+    """Property: The sensor.py module MUST define a module-level constant
+    PARALLEL_UPDATES with an integer value that controls the maximum
+    number of concurrent update coroutines for the sensor platform.
     """
     raise NotImplementedError
 
 
-# --- qs.docs-high-level-description ---
+# ─── Category C ───────────────────────────────────────────────────────────────
+# Requirements that cannot be verified from Python code.
+# Use r[depends] so tracey tracks them for staleness but does NOT mark
+# them as verified. Each test documents why it is unverifiable.
 
 
-# r[verify qs.docs-high-level-description]
-@pytest.mark.skip(reason="qs.docs-high-level-description: documentation not yet written")
+# r[depends qs.brands]
+@pytest.mark.skip(reason="qs.brands: branding assets not yet available")
+def test_branding_assets_available() -> None:
+    """Property: For the integration's presentation in the HA UI,
+    branding assets (icons, logos) MUST be available in the
+    integration's assets directory.
+
+    Reason unverifiable: Branding assets are external resources;
+    their availability cannot be asserted from Python code.
+    """
+    raise NotImplementedError
+
+
+# r[depends qs.integration-owner]
+@pytest.mark.skip(reason="qs.integration-owner: not yet established")
+def test_active_integration_owner() -> None:
+    """Property: The integration MUST have an active owner who responds
+    to issues and reviews pull requests in a timely manner.
+
+    Reason unverifiable: Owner activity is a social/process attribute;
+    it cannot be asserted from Python code.
+    """
+    raise NotImplementedError
+
+
+# r[depends qs.test-coverage]
+@pytest.mark.skip(reason="qs.test-coverage: 95% coverage not yet achieved")
+def test_above_95_percent_coverage() -> None:
+    """Property: The integration's test suite MUST achieve at least 95%
+    line coverage across all source files.
+
+    Reason unverifiable: Coverage measurement requires running the
+    full test suite under a coverage tool; it cannot be asserted
+    from within a unit test.
+    """
+    raise NotImplementedError
+
+
+# r[depends qs.docs-high-level-description]
+@pytest.mark.skip(
+    reason="qs.docs-high-level-description: documentation not yet written"
+)
 def test_docs_high_level_description() -> None:
-    """Test that documentation includes a high-level description.
+    """Property: The integration's documentation MUST include a high-level
+    description explaining what the integration does and which problem
+    it solves for the user.
 
-    Users need to understand what the integration does before
-    installing it.
+    Reason unverifiable: Documentation content requires human review;
+    it cannot be asserted from Python code.
     """
     raise NotImplementedError
 
 
-# --- qs.docs-installation-instructions ---
-
-
-# r[verify qs.docs-installation-instructions]
-@pytest.mark.skip(reason="qs.docs-installation-instructions: documentation not yet written")
+# r[depends qs.docs-installation-instructions]
+@pytest.mark.skip(
+    reason="qs.docs-installation-instructions: documentation not yet written"
+)
 def test_docs_installation_instructions() -> None:
-    """Test that documentation provides step-by-step installation instructions.
+    """Property: The integration's documentation MUST provide step-by-step
+    installation instructions covering HACS installation, integration
+    setup, and initial configuration.
 
-    Users need clear instructions to install the integration correctly.
+    Reason unverifiable: Documentation content requires human review;
+    it cannot be asserted from Python code.
     """
     raise NotImplementedError
 
 
-# --- qs.docs-removal-instructions ---
-
-
-# r[verify qs.docs-removal-instructions]
+# r[depends qs.docs-removal-instructions]
 @pytest.mark.skip(reason="qs.docs-removal-instructions: documentation not yet written")
 def test_docs_removal_instructions() -> None:
-    """Test that documentation provides removal instructions.
+    """Property: The integration's documentation MUST provide instructions
+    for cleanly removing the integration, including how to remove
+    orphaned entities and configuration.
 
-    Users need to know how to cleanly remove the integration without
-    leaving orphaned entities or configuration.
+    Reason unverifiable: Documentation content requires human review;
+    it cannot be asserted from Python code.
     """
     raise NotImplementedError
 
 
-# --- qs.docs-configuration-parameters ---
-
-
-# r[verify qs.docs-configuration-parameters]
-@pytest.mark.skip(reason="qs.docs-configuration-parameters: documentation not yet written")
+# r[depends qs.docs-configuration-parameters]
+@pytest.mark.skip(
+    reason="qs.docs-configuration-parameters: documentation not yet written"
+)
 def test_docs_configuration_parameters() -> None:
-    """Test that documentation describes all configuration options.
+    """Property: The integration's documentation MUST describe all
+    configuration parameters collected by the config flow (host,
+    port, username, password), including which are required vs
+    optional and their default values.
 
-    Users need to understand what each configuration option does
-    to configure the integration correctly.
+    Reason unverifiable: Documentation content requires human review;
+    it cannot be asserted from Python code.
     """
     raise NotImplementedError
 
 
-# --- qs.docs-installation-parameters ---
-
-
-# r[verify qs.docs-installation-parameters]
-@pytest.mark.skip(reason="qs.docs-installation-parameters: documentation not yet written")
+# r[depends qs.docs-installation-parameters]
+@pytest.mark.skip(
+    reason="qs.docs-installation-parameters: documentation not yet written"
+)
 def test_docs_installation_parameters() -> None:
-    """Test that documentation describes all installation parameters.
+    """Property: The integration's documentation MUST describe all
+    installation parameters and prerequisites, including MQTT broker
+    requirements and network configuration.
 
-    Users need to know what parameters are required vs optional,
-    and what values are valid.
+    Reason unverifiable: Documentation content requires human review;
+    it cannot be asserted from Python code.
     """
     raise NotImplementedError

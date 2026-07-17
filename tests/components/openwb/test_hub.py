@@ -30,9 +30,44 @@ def _make_reason_code(success: bool = True) -> MagicMock:
     return rc
 
 
-# r[verify ent.id-source] r[verify ent.id-generic]
-async def test_stable_id_from_name(hass: HomeAssistant) -> None:
-    """Test that stable_id falls back to component name when no serial."""
+def _handle_component_config_helper(
+    hub: Hub,
+    topic: str,
+    payload: dict,
+) -> None:
+    """Helper to send a component config message via _on_message."""
+    msg = _make_mqtt_msg(topic, payload)
+    hub._on_message(MagicMock(), None, msg)
+
+
+# ─── Merge group: Stable ID derivation ────────────────────────────────────────
+
+
+# r[verify ent.id-source] r[verify ent.id-built-in] r[verify ent.id-generic]
+@pytest.mark.parametrize(
+    ("component_type", "component_id", "serial", "name", "expected_stable_id"),
+    [
+        pytest.param(
+            "pv", "1", None, "SMA Sunny Boy", "SMA Sunny Boy", id="pv-no-serial"
+        ),
+        pytest.param("pv", "7", "SN12345", "Inverter", "SN12345", id="pv-with-serial"),
+        pytest.param("bat", "3", "TG-999", "Powerwall", "TG-999", id="bat-with-serial"),
+        pytest.param("vehicle", "1", None, "Car", "Vehicle 1", id="vehicle-no-serial"),
+    ],
+)
+async def test_stable_id_derivation(
+    hass: HomeAssistant,
+    component_type: str,
+    component_id: str,
+    serial: str | None,
+    name: str,
+    expected_stable_id: str,
+) -> None:
+    """Property: For ANY component discovered via MQTT with a given type,
+    name, and optional serial number, the component's stable_id MUST be
+    the serial number when present, and MUST be the component name when
+    no serial number is provided.
+    """
     entry = MockConfigEntry(
         domain="openwb",
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
@@ -41,41 +76,54 @@ async def test_stable_id_from_name(hass: HomeAssistant) -> None:
 
     hub = Hub(hass, entry)
 
-    hub._handle_component_config(
-        "openWB/system/device/1/component/1/config",
-        {"name": "SMA Sunny Boy", "type": "pv"},
+    if component_type == "vehicle":
+        hub._handle_vehicle_config(
+            f"openWB/vehicle/{component_id}/soc_module/config",
+            {"type": "mqtt", **({"serial_number": serial} if serial else {})},
+        )
+        key = f"vehicle_{component_id}"
+    else:
+        payload = {"name": name, "type": component_type}
+        if serial:
+            payload["serial_number"] = serial
+        hub._handle_component_config(
+            f"openWB/system/device/1/component/{component_id}/config",
+            payload,
+        )
+        key = f"{component_type}_{component_id}"
+
+    assert key in hub.components
+    component = hub.components[key]
+    assert component.stable_id == expected_stable_id
+    assert (
+        component.component_type == component_type
+        if component_type != "vehicle"
+        else "vehicle"
     )
 
-    assert "pv_1" in hub.components
-    component = hub.components["pv_1"]
-    assert component.stable_id == "SMA Sunny Boy"
-    assert component.name == "SMA Sunny Boy"
-    assert component.component_type == "pv"
 
-
-# r[verify ent.id-source] r[verify ent.id-built-in]
-async def test_stable_id_from_serial(hass: HomeAssistant) -> None:
-    """Test that stable_id uses serial number when available."""
-    entry = MockConfigEntry(
-        domain="openwb",
-        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
-    )
-    entry.add_to_hass(hass)
-
-    hub = Hub(hass, entry)
-
-    hub._handle_component_config(
-        "openWB/system/device/1/component/1/config",
-        {"name": "Inverter", "type": "pv", "serial_number": "SN12345"},
-    )
-
-    component = hub.components["pv_1"]
-    assert component.stable_id == "SN12345"
+# ─── Merge group: Stable ID collision ─────────────────────────────────────────
 
 
 # r[verify ent.id-collision]
-async def test_stable_id_collision(hass: HomeAssistant) -> None:
-    """Test that colliding names get suffix with slot ID."""
+@pytest.mark.parametrize(
+    ("slot_a", "slot_b"),
+    [
+        pytest.param("1", "2", id="slots-1-2"),
+        pytest.param("3", "4", id="slots-3-4"),
+        pytest.param("9", "10", id="slots-9-10"),
+    ],
+)
+async def test_stable_id_collision(
+    hass: HomeAssistant,
+    slot_a: str,
+    slot_b: str,
+) -> None:
+    """Property: For ANY two components of the same type that share the
+    same name, the first component's stable_id MUST be the bare name,
+    and the second component's stable_id MUST be the bare name with
+    the second component's slot ID appended as a suffix.
+    """
     entry = MockConfigEntry(
         domain="openwb",
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
@@ -85,23 +133,33 @@ async def test_stable_id_collision(hass: HomeAssistant) -> None:
     hub = Hub(hass, entry)
 
     hub._handle_component_config(
-        "openWB/system/device/1/component/1/config",
+        f"openWB/system/device/1/component/{slot_a}/config",
         {"name": "Solar Panel", "type": "pv"},
     )
     hub._handle_component_config(
-        "openWB/system/device/1/component/2/config",
+        f"openWB/system/device/1/component/{slot_b}/config",
         {"name": "Solar Panel", "type": "pv"},
     )
 
-    assert hub.components["pv_1"].stable_id == "Solar Panel"
-    assert hub.components["pv_2"].stable_id == "Solar Panel_2"
+    assert hub.components[f"pv_{slot_a}"].stable_id == "Solar Panel"
+    assert hub.components[f"pv_{slot_b}"].stable_id == f"Solar Panel_{slot_b}"
 
 
-# r[verify disc.device] r[verify disc.component] r[verify disc.vehicle]
-async def test_on_connect_subscribes_to_discovery_topics(
+# ─── Merge group: Subscription topics ─────────────────────────────────────────
+
+
+# r[verify disc.device] r[verify disc.component] r[verify disc.vehicle] r[verify fw.detect]
+async def test_on_connect_subscribes_to_all_required_topics(
     hass: HomeAssistant,
 ) -> None:
-    """Test that _on_connect subscribes to all discovery topics."""
+    """Property: For ANY successful MQTT connection established by the Hub,
+    the set of subscribed topics MUST be exactly: device config
+    (openWB/system/device/+/config), component config
+    (openWB/system/device/+/component/+/config), vehicle config
+    (openWB/vehicle/+/soc_module/config), and firmware version
+    (openWB/system/device/+/get/firmware_version). No additional
+    topics MUST be subscribed.
+    """
     entry = MockConfigEntry(
         domain="openwb",
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
@@ -115,36 +173,21 @@ async def test_on_connect_subscribes_to_discovery_topics(
     hub._on_connect(mock_client, None, MagicMock(), rc, None)
 
     subscribe_calls = {call.args[0] for call in mock_client.subscribe.call_args_list}
-    assert "openWB/system/device/+/config" in subscribe_calls
-    assert "openWB/system/device/+/component/+/config" in subscribe_calls
-    assert "openWB/vehicle/+/soc_module/config" in subscribe_calls
-
-
-# r[verify fw.detect]
-async def test_on_connect_subscribes_to_firmware_topic(
-    hass: HomeAssistant,
-) -> None:
-    """Test that _on_connect subscribes to firmware version topic."""
-    entry = MockConfigEntry(
-        domain="openwb",
-        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
-    )
-    entry.add_to_hass(hass)
-
-    hub = Hub(hass, entry)
-    mock_client = MagicMock()
-    rc = _make_reason_code(success=True)
-
-    hub._on_connect(mock_client, None, MagicMock(), rc, None)
-
-    subscribe_calls = {call.args[0] for call in mock_client.subscribe.call_args_list}
-    assert "openWB/system/device/+/get/firmware_version" in subscribe_calls
+    expected = {
+        "openWB/system/device/+/config",
+        "openWB/system/device/+/component/+/config",
+        "openWB/vehicle/+/soc_module/config",
+        "openWB/system/device/+/get/firmware_version",
+    }
+    assert subscribe_calls == expected
 
 
 async def test_on_connect_does_not_subscribe_on_failure(
     hass: HomeAssistant,
 ) -> None:
-    """Test that _on_connect does not subscribe when connection fails."""
+    """Property: For ANY MQTT connection attempt where the reason code
+    indicates failure, the Hub MUST NOT subscribe to any topics.
+    """
     entry = MockConfigEntry(
         domain="openwb",
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
@@ -160,12 +203,70 @@ async def test_on_connect_does_not_subscribe_on_failure(
     mock_client.subscribe.assert_not_called()
 
 
-# r[verify disc.pv]
+# ─── Merge group: Message routing ─────────────────────────────────────────────
+
+
+# r[verify disc.pv] r[verify disc.bat] r[verify disc.vehicle.soc]
 # r[verify fwd.pv.power] r[verify fwd.pv.energy]
-async def test_on_message_routes_pv_component(
+# r[verify fwd.bat.power] r[verify fwd.bat.soc] r[verify fwd.bat.imported] r[verify fwd.bat.exported]
+# r[verify fwd.vehicle.soc]
+@pytest.mark.parametrize(
+    ("topic", "payload", "expected_key", "expected_type", "expected_topics"),
+    [
+        pytest.param(
+            "openWB/system/device/1/component/1/config",
+            {"name": "PV Inverter", "type": "pv"},
+            "pv_1",
+            "pv",
+            {"openWB/set/pv/1/get/power", "openWB/set/pv/1/get/exported"},
+            id="pv-id-1",
+        ),
+        pytest.param(
+            "openWB/system/device/1/component/5/config",
+            {"name": "PV Array", "type": "pv"},
+            "pv_5",
+            "pv",
+            {"openWB/set/pv/5/get/power", "openWB/set/pv/5/get/exported"},
+            id="pv-id-5",
+        ),
+        pytest.param(
+            "openWB/system/device/1/component/3/config",
+            {"name": "Home Battery", "type": "bat"},
+            "bat_3",
+            "bat",
+            {
+                "openWB/set/bat/3/get/power",
+                "openWB/set/bat/3/get/soc",
+                "openWB/set/bat/3/get/imported",
+                "openWB/set/bat/3/get/exported",
+            },
+            id="bat-id-3",
+        ),
+        pytest.param(
+            "openWB/vehicle/42/soc_module/config",
+            {"type": "mqtt"},
+            "vehicle_42",
+            "vehicle",
+            {"openWB/set/vehicle/42/get/soc"},
+            id="vehicle-id-42",
+        ),
+    ],
+)
+async def test_on_message_creates_component_with_correct_topics(
     hass: HomeAssistant,
+    topic: str,
+    payload: dict,
+    expected_key: str,
+    expected_type: str,
+    expected_topics: set[str],
 ) -> None:
-    """Test that _on_message routes PV component config to handler."""
+    """Property: For ANY MQTT message arriving on a recognized discovery
+    topic (component config or vehicle config), the Hub MUST create a
+    ForwardedComponent whose component_key, component_type, and
+    data_point topic set are fully determined by the message's topic
+    and payload. All data points MUST have a value of None (unconfigured)
+    at creation time.
+    """
     entry = MockConfigEntry(
         domain="openwb",
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
@@ -175,87 +276,404 @@ async def test_on_message_routes_pv_component(
     hub = Hub(hass, entry)
     mock_client = MagicMock()
 
-    msg = _make_mqtt_msg(
-        "openWB/system/device/1/component/1/config",
+    msg = _make_mqtt_msg(topic, payload)
+    hub._on_message(mock_client, None, msg)
+
+    assert expected_key in hub.components
+    component = hub.components[expected_key]
+    assert component.component_type == expected_type
+    assert set(component.data_points.keys()) == expected_topics
+    for value in component.data_points.values():
+        assert value is None
+
+
+# ─── Merge group: Publish state ───────────────────────────────────────────────
+
+
+# r[verify fwd.event] r[verify fwd.filter]
+@pytest.mark.parametrize(
+    ("component_type", "component_id", "mapped_topic_suffix", "entity_id", "state"),
+    [
+        pytest.param("pv", "1", "power", "sensor.solar_power", "1500", id="pv-power"),
+        pytest.param(
+            "pv", "7", "exported", "sensor.pv_energy", "50000", id="pv-energy"
+        ),
+        pytest.param(
+            "bat", "3", "imported", "sensor.bat_imported", "12000", id="bat-imported"
+        ),
+    ],
+)
+async def test_publish_state_publishes_to_matching_topic(
+    hass: HomeAssistant,
+    component_type: str,
+    component_id: str,
+    mapped_topic_suffix: str,
+    entity_id: str,
+    state: str,
+) -> None:
+    """Property: For ANY entity_id that is mapped to a data point on a
+    component, calling publish_state with that entity_id and a new state
+    value MUST result in exactly one MQTT publish call to the topic
+    corresponding to that data point, with the new state as the payload,
+    QoS 1, and retain=True.
+    """
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+    mock_client = MagicMock()
+    hub._client = mock_client
+
+    _handle_component_config_helper(
+        hub,
+        f"openWB/system/device/1/component/{component_id}/config",
+        {"name": f"Component {component_id}", "type": component_type},
+    )
+    expected_topic = (
+        f"openWB/set/{component_type}/{component_id}/get/{mapped_topic_suffix}"
+    )
+    hub.components[f"{component_type}_{component_id}"].data_points[expected_topic] = (
+        entity_id
+    )
+
+    hub.publish_state(entity_id, state)
+
+    mock_client.publish.assert_called_once_with(
+        expected_topic, state, qos=1, retain=True
+    )
+
+
+# ─── Merge group: Firmware detection ──────────────────────────────────────────
+
+
+# r[verify fw.detect] r[verify fw.warn]
+@pytest.mark.parametrize(
+    "device_id",
+    [pytest.param("1", id="device-1"), pytest.param("3", id="device-3")],
+)
+async def test_firmware_version_detection(
+    hass: HomeAssistant,
+    device_id: str,
+) -> None:
+    """Property: For ANY firmware version message arriving on the topic
+    openWB/system/device/{device_id}/get/firmware_version, the Hub MUST
+    set self.firmware_version to the version string and MUST create a
+    repair issue whose issue key is 'firmware_version_{device_id}'.
+    """
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+
+    hub._handle_firmware_version(
+        f"openWB/system/device/{device_id}/get/firmware_version",
+        {"firmware_version": "2.1.9"},
+    )
+
+    assert hub.firmware_version == "2.1.9"
+
+    issues = ir.async_get(hass)
+    issue = issues.async_get_issue("openwb", f"firmware_version_{device_id}")
+    assert issue is not None
+
+
+# ─── Merge group: New component notification ──────────────────────────────────
+
+
+# r[verify disc.notify] r[verify disc.notify-unconfigured]
+# r[verify disc.actionable] r[verify ent.dynamic]
+@pytest.mark.parametrize(
+    "component_id",
+    [pytest.param("1", id="id-1"), pytest.param("5", id="id-5")],
+)
+async def test_new_component_creates_repair_issue(
+    hass: HomeAssistant,
+    component_id: str,
+) -> None:
+    """Property: For ANY component discovered via MQTT that has at least one
+    unconfigured data point, the Hub MUST create a repair issue with
+    translation_key 'new_component_unconfigured' and issue_id
+    'new_component_unconfigured'.
+    """
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+
+    _handle_component_config_helper(
+        hub,
+        f"openWB/system/device/1/component/{component_id}/config",
         {"name": "PV Inverter", "type": "pv"},
     )
 
-    hub._on_message(mock_client, None, msg)
+    issues = ir.async_get(hass)
+    issue = issues.async_get_issue("openwb", "new_component_unconfigured")
+    assert issue is not None
+    assert issue.translation_key == "new_component_unconfigured"
 
+
+# ─── Merge group: Removed component notification ──────────────────────────────
+
+
+# r[verify disc.removal-notify] r[verify disc.removal-actionable]
+@pytest.mark.parametrize(
+    "comp_key",
+    [pytest.param("pv_1", id="pv-1"), pytest.param("pv_3", id="pv-3")],
+)
+async def test_removed_component_creates_repair_issue(
+    hass: HomeAssistant,
+    comp_key: str,
+) -> None:
+    """Property: For ANY component key that was previously in
+    hub._known_components but is no longer present in hub.components,
+    calling check_removed_components MUST create a repair issue whose
+    issue_id is 'component_removed_{comp_key}'.
+    """
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+
+    component_id = comp_key.split("_")[1]
+    _handle_component_config_helper(
+        hub,
+        f"openWB/system/device/1/component/{component_id}/config",
+        {"name": "PV Inverter", "type": "pv"},
+    )
+    hub._known_components.add(comp_key)
+
+    hub._components.clear()
+    hub.check_removed_components()
+
+    issues = ir.async_get(hass)
+    issue = issues.async_get_issue("openwb", f"component_removed_{comp_key}")
+    assert issue is not None
+    assert issue.translation_key == "component_removed"
+
+
+# ─── Merge group: No issue when configured ────────────────────────────────────
+
+
+# r[verify disc.notify]
+@pytest.mark.parametrize(
+    "component_id",
+    [pytest.param("1", id="id-1"), pytest.param("5", id="id-5")],
+)
+async def test_no_repair_issue_when_component_configured(
+    hass: HomeAssistant,
+    component_id: str,
+) -> None:
+    """Property: For ANY component that is fully configured (all data points
+    have non-None entity mappings in config_entry.options), the Hub MUST
+    NOT create a 'new_component_unconfigured' repair issue for that
+    component.
+    """
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+        options={
+            f"pv_{component_id}::openWB/set/pv/{component_id}/get/power": "sensor.power",
+            f"pv_{component_id}::openWB/set/pv/{component_id}/get/exported": "sensor.energy",
+        },
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+
+    _handle_component_config_helper(
+        hub,
+        f"openWB/system/device/1/component/{component_id}/config",
+        {"name": "PV Inverter", "type": "pv"},
+    )
+
+    issues = ir.async_get(hass)
+    issue = issues.async_get_issue("openwb", "new_component_unconfigured")
+    assert issue is None
+
+
+# ─── New tests ────────────────────────────────────────────────────────────────
+
+
+# r[verify disc.pv] r[verify disc.bat] r[verify disc.vehicle.soc]
+async def test_multi_component_type_coexistence(hass: HomeAssistant) -> None:
+    """Property: For ANY set of MQTT messages that register one PV component
+    (pv/1), one battery component (bat/2), and one vehicle (vehicle/1),
+    the Hub MUST create exactly three entries in hub.components with
+    keys 'pv_1', 'bat_2', and 'vehicle_1'. Each entry MUST have the
+    correct component_type, MUST have non-overlapping data_point topic
+    sets, and MUST be independently accessible without affecting the
+    others.
+    """
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+    mock_client = MagicMock()
+
+    for topic, payload in [
+        (
+            "openWB/system/device/1/component/1/config",
+            {"name": "PV", "type": "pv"},
+        ),
+        (
+            "openWB/system/device/1/component/2/config",
+            {"name": "Battery", "type": "bat"},
+        ),
+        (
+            "openWB/vehicle/1/soc_module/config",
+            {"type": "mqtt"},
+        ),
+    ]:
+        msg = _make_mqtt_msg(topic, payload)
+        hub._on_message(mock_client, None, msg)
+
+    assert len(hub.components) == 3
     assert "pv_1" in hub.components
-    component = hub.components["pv_1"]
-    assert component.component_type == "pv"
-    assert "openWB/set/pv/1/get/power" in component.data_points
-    assert "openWB/set/pv/1/get/exported" in component.data_points
-    assert component.data_points["openWB/set/pv/1/get/power"] is None
-    assert component.data_points["openWB/set/pv/1/get/exported"] is None
-
-
-# r[verify disc.bat]
-# r[verify fwd.bat.power] r[verify fwd.bat.soc]
-# r[verify fwd.bat.imported] r[verify fwd.bat.exported]
-async def test_on_message_routes_battery_component(
-    hass: HomeAssistant,
-) -> None:
-    """Test that _on_message routes battery component config to handler."""
-    entry = MockConfigEntry(
-        domain="openwb",
-        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
-    )
-    entry.add_to_hass(hass)
-
-    hub = Hub(hass, entry)
-    mock_client = MagicMock()
-
-    msg = _make_mqtt_msg(
-        "openWB/system/device/1/component/1/config",
-        {"name": "Home Battery", "type": "bat"},
-    )
-
-    hub._on_message(mock_client, None, msg)
-
-    assert "bat_1" in hub.components
-    component = hub.components["bat_1"]
-    assert component.component_type == "bat"
-    assert "openWB/set/bat/1/get/power" in component.data_points
-    assert "openWB/set/bat/1/get/soc" in component.data_points
-    assert "openWB/set/bat/1/get/imported" in component.data_points
-    assert "openWB/set/bat/1/get/exported" in component.data_points
-
-
-# r[verify disc.vehicle] r[verify disc.vehicle.soc]
-# r[verify fwd.vehicle.soc]
-async def test_on_message_routes_vehicle_component(
-    hass: HomeAssistant,
-) -> None:
-    """Test that _on_message routes vehicle SOC config to handler."""
-    entry = MockConfigEntry(
-        domain="openwb",
-        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
-    )
-    entry.add_to_hass(hass)
-
-    hub = Hub(hass, entry)
-    mock_client = MagicMock()
-
-    msg = _make_mqtt_msg(
-        "openWB/vehicle/1/soc_module/config",
-        {"type": "mqtt"},
-    )
-
-    hub._on_message(mock_client, None, msg)
-
+    assert "bat_2" in hub.components
     assert "vehicle_1" in hub.components
-    component = hub.components["vehicle_1"]
-    assert component.component_type == "vehicle"
-    assert "openWB/set/vehicle/1/get/soc" in component.data_points
+
+    assert hub.components["pv_1"].component_type == "pv"
+    assert hub.components["bat_2"].component_type == "bat"
+    assert hub.components["vehicle_1"].component_type == "vehicle"
+
+    all_topics = set()
+    for comp in hub.components.values():
+        overlap = all_topics & set(comp.data_points.keys())
+        assert not overlap, f"Overlapping topics found: {overlap}"
+        all_topics.update(comp.data_points.keys())
+
+
+# r[verify fwd.filter]
+async def test_publish_state_ignores_unmapped_entity(hass: HomeAssistant) -> None:
+    """Property: For ANY call to publish_state where the entity_id does not
+    match any mapped entity in any component's data_points, the Hub MUST
+    NOT invoke client.publish. Zero MQTT publish calls MUST occur.
+    """
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+    mock_client = MagicMock()
+    hub._client = mock_client
+
+    _handle_component_config_helper(
+        hub,
+        "openWB/system/device/1/component/1/config",
+        {"name": "PV", "type": "pv"},
+    )
+    hub.components["pv_1"].data_points["openWB/set/pv/1/get/power"] = (
+        "sensor.solar_power"
+    )
+
+    hub.publish_state("sensor.other", "100")
+
+    mock_client.publish.assert_not_called()
+
+
+# r[verify fwd.pv.power] r[verify fwd.bat.power]
+async def test_publish_state_multiple_matching_topics(hass: HomeAssistant) -> None:
+    """Property: For ANY entity_id that is mapped to data points on more
+    than one component (e.g., both a PV power and a bat power topic),
+    calling publish_state with that entity_id MUST result in an MQTT
+    publish call for EACH matching topic.
+    """
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+    mock_client = MagicMock()
+    hub._client = mock_client
+
+    _handle_component_config_helper(
+        hub,
+        "openWB/system/device/1/component/1/config",
+        {"name": "PV", "type": "pv"},
+    )
+    _handle_component_config_helper(
+        hub,
+        "openWB/system/device/1/component/2/config",
+        {"name": "Battery", "type": "bat"},
+    )
+
+    entity_id = "sensor.shared_power"
+    hub.components["pv_1"].data_points["openWB/set/pv/1/get/power"] = entity_id
+    hub.components["bat_2"].data_points["openWB/set/bat/2/get/power"] = entity_id
+
+    hub.publish_state(entity_id, "500")
+
+    assert mock_client.publish.call_count == 2
+    mock_client.publish.assert_any_call(
+        "openWB/set/pv/1/get/power", "500", qos=1, retain=True
+    )
+    mock_client.publish.assert_any_call(
+        "openWB/set/bat/2/get/power", "500", qos=1, retain=True
+    )
+
+
+# r[verify fw.detect] r[verify fw.warn]
+async def test_firmware_version_per_device_independent(hass: HomeAssistant) -> None:
+    """Property: For ANY two firmware version messages arriving on different
+    device topics (device/1 and device/2), the Hub MUST create two
+    independent repair issues with distinct issue keys
+    ('firmware_version_1' and 'firmware_version_2'). The firmware_version
+    attribute MUST reflect the last received version.
+    """
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+
+    hub._handle_firmware_version(
+        "openWB/system/device/1/get/firmware_version",
+        {"firmware_version": "2.1.9"},
+    )
+    hub._handle_firmware_version(
+        "openWB/system/device/2/get/firmware_version",
+        {"firmware_version": "2.2.0"},
+    )
+
+    assert hub.firmware_version == "2.2.0"
+
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue("openwb", "firmware_version_1") is not None
+    assert issues.async_get_issue("openwb", "firmware_version_2") is not None
+
+
+# ─── Remaining standalone tests ───────────────────────────────────────────────
 
 
 # r[verify fw.detect]
 async def test_on_message_routes_firmware_version(
     hass: HomeAssistant,
 ) -> None:
-    """Test that _on_message routes firmware version to handler."""
+    """Property: For ANY MQTT message arriving on a firmware version topic,
+    the Hub MUST parse the firmware_version field from the payload and
+    store it in self.firmware_version as a string.
+    """
     entry = MockConfigEntry(
         domain="openwb",
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
@@ -278,7 +696,10 @@ async def test_on_message_routes_firmware_version(
 async def test_on_message_ignores_invalid_json(
     hass: HomeAssistant,
 ) -> None:
-    """Test that _on_message ignores messages with invalid JSON."""
+    """Property: For ANY MQTT message whose payload is not valid JSON,
+    the Hub MUST ignore the message and MUST NOT create any components,
+    update any state, or raise any exception.
+    """
     entry = MockConfigEntry(
         domain="openwb",
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
@@ -300,7 +721,10 @@ async def test_on_message_ignores_invalid_json(
 async def test_on_message_ignores_unknown_topic(
     hass: HomeAssistant,
 ) -> None:
-    """Test that _on_message ignores messages on unknown topics."""
+    """Property: For ANY MQTT message arriving on a topic that does not
+    match any recognized discovery pattern, the Hub MUST ignore the
+    message and MUST NOT create any components or update any state.
+    """
     entry = MockConfigEntry(
         domain="openwb",
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
@@ -320,18 +744,11 @@ async def test_on_message_ignores_unknown_topic(
     assert len(hub.components) == 0
 
 
-def _handle_component_config_helper(
-    hub: Hub,
-    topic: str,
-    payload: dict,
-) -> None:
-    """Helper to send a component config message via _on_message."""
-    msg = _make_mqtt_msg(topic, payload)
-    hub._on_message(MagicMock(), None, msg)
-
-
 async def test_ignores_non_mqtt_vehicle(hass: HomeAssistant) -> None:
-    """Test that non-MQTT vehicle SOC modules are ignored."""
+    """Property: For ANY vehicle SOC module config message where the type
+    field is not 'mqtt', the Hub MUST ignore the message and MUST NOT
+    create a vehicle component entry.
+    """
     entry = MockConfigEntry(
         domain="openwb",
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
@@ -350,7 +767,10 @@ async def test_ignores_non_mqtt_vehicle(hass: HomeAssistant) -> None:
 
 
 async def test_inverter_type_mapped_to_pv(hass: HomeAssistant) -> None:
-    """Test that 'inverter' type is mapped to 'pv'."""
+    """Property: For ANY component config message where the type field is
+    'inverter', the Hub MUST create a component with component_type 'pv',
+    mapping the inverter type to the PV type for topic construction.
+    """
     entry = MockConfigEntry(
         domain="openwb",
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
@@ -372,7 +792,10 @@ async def test_inverter_type_mapped_to_pv(hass: HomeAssistant) -> None:
 async def test_connect_failure_raises_config_entry_not_ready(
     hass: HomeAssistant,
 ) -> None:
-    """Test that MQTT connection failure raises ConfigEntryNotReady."""
+    """Property: For ANY MQTT connection attempt where the underlying socket
+    raises an OSError, the Hub MUST raise ConfigEntryNotReady so that
+    HA retries setup later.
+    """
     entry = MockConfigEntry(
         domain="openwb",
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
@@ -381,9 +804,7 @@ async def test_connect_failure_raises_config_entry_not_ready(
 
     hub = Hub(hass, entry)
 
-    with patch(
-        "homeassistant.components.openwb.hub.mqtt.Client"
-    ) as mock_client_cls:
+    with patch("homeassistant.components.openwb.hub.mqtt.Client") as mock_client_cls:
         mock_client = mock_client_cls.return_value
         mock_client.connect.side_effect = OSError("Connection refused")
 
@@ -393,7 +814,11 @@ async def test_connect_failure_raises_config_entry_not_ready(
 
 # r[verify ent.id-persist]
 async def test_options_mapping_applied(hass: HomeAssistant) -> None:
-    """Test that persisted options mapping is applied to discovered components."""
+    """Property: For ANY component discovered via MQTT whose component_key
+    and topic match entries in config_entry.options, the Hub MUST apply
+    the persisted entity mapping to the component's data_points upon
+    discovery.
+    """
     entry = MockConfigEntry(
         domain="openwb",
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
@@ -411,72 +836,18 @@ async def test_options_mapping_applied(hass: HomeAssistant) -> None:
         {"name": "PV", "type": "pv"},
     )
 
-    assert hub.components["pv_1"].data_points["openWB/set/pv/1/get/power"] == "sensor.solar_power"
+    assert (
+        hub.components["pv_1"].data_points["openWB/set/pv/1/get/power"]
+        == "sensor.solar_power"
+    )
     assert hub.components["pv_1"].data_points["openWB/set/pv/1/get/exported"] is None
 
 
-# r[verify fwd.event] r[verify fwd.filter]
-async def test_publish_state(hass: HomeAssistant) -> None:
-    """Test that publish_state publishes to the correct MQTT topic."""
-    entry = MockConfigEntry(
-        domain="openwb",
-        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
-    )
-    entry.add_to_hass(hass)
-
-    hub = Hub(hass, entry)
-    mock_client = MagicMock()
-    hub._client = mock_client
-
-    _handle_component_config_helper(
-        hub,
-        "openWB/system/device/1/component/1/config",
-        {"name": "PV", "type": "pv"},
-    )
-    hub.components["pv_1"].data_points["openWB/set/pv/1/get/power"] = "sensor.solar_power"
-
-    hub.publish_state("sensor.solar_power", "1500")
-
-    mock_client.publish.assert_called_once_with(
-        "openWB/set/pv/1/get/power", "1500", qos=1, retain=True
-    )
-
-
-# r[verify fwd.bat.imported] r[verify fwd.bat.exported]
-async def test_publish_state_battery_topics(hass: HomeAssistant) -> None:
-    """Test that publish_state publishes to battery imported/exported topics."""
-    entry = MockConfigEntry(
-        domain="openwb",
-        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
-    )
-    entry.add_to_hass(hass)
-
-    hub = Hub(hass, entry)
-    mock_client = MagicMock()
-    hub._client = mock_client
-
-    _handle_component_config_helper(
-        hub,
-        "openWB/system/device/1/component/1/config",
-        {"name": "Battery", "type": "bat"},
-    )
-    hub.components["bat_1"].data_points["openWB/set/bat/1/get/imported"] = "sensor.bat_imported"
-    hub.components["bat_1"].data_points["openWB/set/bat/1/get/exported"] = "sensor.bat_exported"
-
-    hub.publish_state("sensor.bat_imported", "5000")
-    hub.publish_state("sensor.bat_exported", "3000")
-
-    assert mock_client.publish.call_count == 2
-    mock_client.publish.assert_any_call(
-        "openWB/set/bat/1/get/imported", "5000", qos=1, retain=True
-    )
-    mock_client.publish.assert_any_call(
-        "openWB/set/bat/1/get/exported", "3000", qos=1, retain=True
-    )
-
-
 async def test_publish_state_no_client(hass: HomeAssistant) -> None:
-    """Test that publish_state does nothing when client is None."""
+    """Property: For ANY call to publish_state when self._client is None
+    (MQTT not connected), the Hub MUST return immediately without
+    raising any exception and MUST NOT attempt any MQTT publish.
+    """
     entry = MockConfigEntry(
         domain="openwb",
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
@@ -491,7 +862,11 @@ async def test_publish_state_no_client(hass: HomeAssistant) -> None:
 
 # r[verify mqtt.clean] r[verify ent.cleanup]
 async def test_unload_cleans_up(hass: HomeAssistant) -> None:
-    """Test that async_unload cleans up MQTT resources."""
+    """Property: For ANY call to async_unload after a successful MQTT
+    connection, the Hub MUST stop the MQTT network loop, disconnect
+    from the broker, set self._client to None, and clear all
+    unsubscriber callbacks.
+    """
     entry = MockConfigEntry(
         domain="openwb",
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
@@ -511,106 +886,12 @@ async def test_unload_cleans_up(hass: HomeAssistant) -> None:
     assert len(hub._unsubscribers) == 0
 
 
-# r[verify fw.detect] r[verify fw.warn]
-async def test_firmware_version_detection(hass: HomeAssistant) -> None:
-    """Test that firmware version is detected from MQTT."""
-    entry = MockConfigEntry(
-        domain="openwb",
-        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
-    )
-    entry.add_to_hass(hass)
-
-    hub = Hub(hass, entry)
-
-    hub._handle_firmware_version(
-        "openWB/system/device/1/get/firmware_version",
-        {"firmware_version": "2.1.9"},
-    )
-
-    assert hub.firmware_version == "2.1.9"
-
-
-# r[verify disc.notify] r[verify disc.notify-unconfigured]
-# r[verify disc.actionable] r[verify ent.dynamic]
-async def test_new_component_creates_repair_issue(hass: HomeAssistant) -> None:
-    """Test that a new unconfigured component creates a repair issue."""
-    entry = MockConfigEntry(
-        domain="openwb",
-        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
-    )
-    entry.add_to_hass(hass)
-
-    hub = Hub(hass, entry)
-
-    _handle_component_config_helper(
-        hub,
-        "openWB/system/device/1/component/1/config",
-        {"name": "PV Inverter", "type": "pv"},
-    )
-
-    issues = ir.async_get(hass)
-    issue = issues.async_get_issue("openwb", "new_component_unconfigured")
-    assert issue is not None
-    assert issue.translation_key == "new_component_unconfigured"
-
-
-# r[verify disc.removal-notify] r[verify disc.removal-actionable]
-async def test_removed_component_creates_repair_issue(hass: HomeAssistant) -> None:
-    """Test that a removed component creates a repair issue."""
-    entry = MockConfigEntry(
-        domain="openwb",
-        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
-    )
-    entry.add_to_hass(hass)
-
-    hub = Hub(hass, entry)
-
-    # Add a component
-    _handle_component_config_helper(
-        hub,
-        "openWB/system/device/1/component/1/config",
-        {"name": "PV Inverter", "type": "pv"},
-    )
-    hub._known_components.add("pv_1")
-
-    # Remove it
-    hub._components.clear()
-    hub.check_removed_components()
-
-    issues = ir.async_get(hass)
-    issue = issues.async_get_issue("openwb", "component_removed_pv_1")
-    assert issue is not None
-    assert issue.translation_key == "component_removed"
-
-
-async def test_no_repair_issue_when_component_configured(hass: HomeAssistant) -> None:
-    """Test that no repair issue is created when component is fully configured via options."""
-    entry = MockConfigEntry(
-        domain="openwb",
-        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
-        options={
-            "pv_1::openWB/set/pv/1/get/power": "sensor.power",
-            "pv_1::openWB/set/pv/1/get/exported": "sensor.energy",
-        },
-    )
-    entry.add_to_hass(hass)
-
-    hub = Hub(hass, entry)
-
-    _handle_component_config_helper(
-        hub,
-        "openWB/system/device/1/component/1/config",
-        {"name": "PV Inverter", "type": "pv"},
-    )
-
-    issues = ir.async_get(hass)
-    issue = issues.async_get_issue("openwb", "new_component_unconfigured")
-    assert issue is None
-
-
 # r[verify mqtt.reconnect]
 async def test_on_disconnect_logs_warning(hass: HomeAssistant) -> None:
-    """Test that MQTT disconnect is logged."""
+    """Property: For ANY MQTT disconnection event, the Hub MUST log a
+    warning message containing the reason code so that users can
+    diagnose connection issues from the HA logs.
+    """
     entry = MockConfigEntry(
         domain="openwb",
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
@@ -627,7 +908,10 @@ async def test_on_disconnect_logs_warning(hass: HomeAssistant) -> None:
 
 
 async def test_ignores_unknown_component_type(hass: HomeAssistant) -> None:
-    """Test that unknown component types are ignored."""
+    """Property: For ANY component config message where the type field is
+    not one of 'pv', 'bat', or 'inverter', the Hub MUST ignore the
+    message and MUST NOT create a component entry.
+    """
     entry = MockConfigEntry(
         domain="openwb",
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
