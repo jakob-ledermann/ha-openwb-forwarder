@@ -20,6 +20,7 @@ MOCK_USER_INPUT = {
 
 
 # r[verify cfg.setup] r[verify cfg.host] r[verify cfg.port] r[verify cfg.auth]
+# r[verify qs.config-flow]
 async def test_form(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> None:
     """Test we get the form and can create an entry."""
     result = await hass.config_entries.flow.async_init(
@@ -44,7 +45,7 @@ async def test_form(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> None:
     assert len(mock_setup_entry.mock_calls) == 1
 
 
-# r[verify cfg.test]
+# r[verify cfg.test] r[verify qs.test-before-configure]
 async def test_form_cannot_connect(
     hass: HomeAssistant, mock_setup_entry: AsyncMock
 ) -> None:
@@ -81,7 +82,7 @@ async def test_form_cannot_connect(
     assert len(mock_setup_entry.mock_calls) == 1
 
 
-# r[verify cfg.unique]
+# r[verify cfg.unique] r[verify qs.unique-config-entry]
 async def test_form_unique_id(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> None:
     """Test that duplicate entries for the same host are prevented."""
     MockConfigEntry(
@@ -132,3 +133,81 @@ async def test_form_optional_auth(
     assert result["data"][CONF_HOST] == "192.168.1.100"
     assert CONF_USERNAME not in result["data"]
     assert CONF_PASSWORD not in result["data"]
+
+
+# r[verify err.reauth] r[verify qs.reauthentication-flow]
+async def test_reauth_flow(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> None:
+    """Test reauthentication flow updates credentials."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+        unique_id="192.168.1.100",
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={
+            "source": config_entries.SOURCE_REAUTH,
+            "entry_id": entry.entry_id,
+        },
+        data=entry.data,
+    )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "reauth_confirm"
+
+    with patch(
+        "homeassistant.components.openwb.config_flow.validate_input",
+        return_value={"title": "OpenWB (192.168.1.100)"},
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {
+                CONF_USERNAME: "new-username",
+                CONF_PASSWORD: "new-password",
+            },
+        )
+        await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reauth_successful"
+    assert entry.data[CONF_USERNAME] == "new-username"
+    assert entry.data[CONF_PASSWORD] == "new-password"
+
+
+# r[verify err.reauth] r[verify qs.reauthentication-flow]
+async def test_reauth_flow_cannot_connect(
+    hass: HomeAssistant, mock_setup_entry: AsyncMock
+) -> None:
+    """Test reauthentication flow handles connection error."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+        unique_id="192.168.1.100",
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={
+            "source": config_entries.SOURCE_REAUTH,
+            "entry_id": entry.entry_id,
+        },
+        data=entry.data,
+    )
+
+    with patch(
+        "homeassistant.components.openwb.config_flow.validate_input",
+        side_effect=CannotConnect,
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {
+                CONF_USERNAME: "new-username",
+                CONF_PASSWORD: "new-password",
+            },
+        )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "cannot_connect"}
