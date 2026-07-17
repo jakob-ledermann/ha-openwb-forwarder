@@ -1,6 +1,7 @@
 """Tests for the OpenWB hub."""
 
 import json
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import paho.mqtt.client as mqtt
@@ -506,52 +507,117 @@ async def test_no_repair_issue_when_component_configured(
 # ─── New tests ────────────────────────────────────────────────────────────────
 
 
-# r[verify disc.pv] r[verify disc.bat] r[verify disc.vehicle.soc]
-async def test_multi_component_type_coexistence(hass: HomeAssistant) -> None:
-    """Property: For ANY set of MQTT messages that register one PV component
-    (pv/1), one battery component (bat/2), and one vehicle (vehicle/1),
-    the Hub MUST create exactly three entries in hub.components with
-    keys 'pv_1', 'bat_2', and 'vehicle_1'. Each entry MUST have the
-    correct component_type, MUST have non-overlapping data_point topic
-    sets, and MUST be independently accessible without affecting the
-    others.
+# r[verify disc.isolation]
+@pytest.mark.parametrize(
+    "components",
+    [
+        pytest.param(
+            [
+                ("pv", "1", "PV Alpha", "sensor.solar_power"),
+                ("bat", "2", "Battery", "sensor.battery_power"),
+                ("vehicle", "1", "Car", "sensor.ev_soc"),
+            ],
+            id="cross-type-pv-bat-vehicle",
+        ),
+        pytest.param(
+            [
+                ("pv", "3", "PV Alpha", "sensor.pv_alpha_power"),
+                ("pv", "7", "PV Beta", "sensor.pv_beta_power"),
+            ],
+            id="same-type-two-pvs",
+        ),
+        pytest.param(
+            [
+                ("bat", "1", "Battery Main", "sensor.batt_main_power"),
+                ("bat", "5", "Battery Garage", "sensor.batt_garage_power"),
+            ],
+            id="same-type-two-batteries",
+        ),
+    ],
+)
+async def test_component_instances_are_independent(
+    hass: HomeAssistant,
+    components: list[tuple[str, str, str, str]],
+) -> None:
+    """Property: For ANY set of discovered component instances — regardless
+    of whether they are of the same or different types — each instance MUST
+    be stored independently. Configuring the entity mapping of one instance
+    MUST NOT affect the data point mapping, stable ID, or configuration
+    state of any other instance.
     """
+    # Build MQTT messages and options mappings from parameterized components
+    mqtt_messages: list[tuple[str, dict[str, Any]]] = []
+    options: dict[str, str] = {}
+
+    for comp_type, comp_id, comp_name, entity_id in components:
+        if comp_type == "vehicle":
+            topic = f"openWB/vehicle/{comp_id}/soc_module/config"
+            payload: dict[str, Any] = {"type": "mqtt"}
+        else:
+            topic = f"openWB/system/device/1/component/{comp_id}/config"
+            payload = {"name": comp_name, "type": comp_type}
+
+        mqtt_messages.append((topic, payload))
+
+        # Pre-populate options for this component's data points
+        comp_key = f"{comp_type}_{comp_id}"
+        if comp_type == "pv":
+            data_topics = [
+                f"openWB/set/pv/{comp_id}/get/power",
+                f"openWB/set/pv/{comp_id}/get/exported",
+            ]
+        elif comp_type == "bat":
+            data_topics = [
+                f"openWB/set/bat/{comp_id}/get/power",
+                f"openWB/set/bat/{comp_id}/get/imported",
+                f"openWB/set/bat/{comp_id}/get/exported",
+                f"openWB/set/bat/{comp_id}/get/soc",
+            ]
+        else:  # vehicle
+            data_topics = [
+                f"openWB/set/vehicle/{comp_id}/get/soc",
+            ]
+
+        for t in data_topics:
+            options[f"{comp_key}::{t}"] = entity_id
+
     entry = MockConfigEntry(
         domain="openwb",
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+        options=options,
     )
     entry.add_to_hass(hass)
 
     hub = Hub(hass, entry)
     mock_client = MagicMock()
 
-    for topic, payload in [
-        (
-            "openWB/system/device/1/component/1/config",
-            {"name": "PV", "type": "pv"},
-        ),
-        (
-            "openWB/system/device/1/component/2/config",
-            {"name": "Battery", "type": "bat"},
-        ),
-        (
-            "openWB/vehicle/1/soc_module/config",
-            {"type": "mqtt"},
-        ),
-    ]:
+    # Register all components
+    for topic, payload in mqtt_messages:
         msg = _make_mqtt_msg(topic, payload)
         hub._on_message(mock_client, None, msg)
 
-    assert len(hub.components) == 3
-    assert "pv_1" in hub.components
-    assert "bat_2" in hub.components
-    assert "vehicle_1" in hub.components
+    # Apply persisted mappings (simulating what discovery does)
+    for comp in hub.components.values():
+        hub._apply_mapping_from_options(comp)
 
-    assert hub.components["pv_1"].component_type == "pv"
-    assert hub.components["bat_2"].component_type == "bat"
-    assert hub.components["vehicle_1"].component_type == "vehicle"
+    # Assert all expected components exist
+    assert len(hub.components) == len(components)
+    for comp_type, comp_id, _comp_name, _entity_id in components:
+        comp_key = f"{comp_type}_{comp_id}"
+        assert comp_key in hub.components, f"Missing component: {comp_key}"
 
-    all_topics = set()
+    # Assert each component maps to its correct entity_id
+    for comp_type, comp_id, _comp_name, entity_id in components:
+        comp_key = f"{comp_type}_{comp_id}"
+        comp = hub.components[comp_key]
+        for topic in comp.data_points:
+            assert comp.data_points[topic] == entity_id, (
+                f"{comp_key} topic {topic}: expected {entity_id}, "
+                f"got {comp.data_points[topic]}"
+            )
+
+    # Assert no topic overlap across all components
+    all_topics: set[str] = set()
     for comp in hub.components.values():
         overlap = all_topics & set(comp.data_points.keys())
         assert not overlap, f"Overlapping topics found: {overlap}"

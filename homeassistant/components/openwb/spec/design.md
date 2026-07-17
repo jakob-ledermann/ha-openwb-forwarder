@@ -87,6 +87,10 @@ r[disc.vehicle.soc] The integration MUST detect vehicle SOC modules from vehicle
 > **Why:** Not all vehicles use MQTT for SOC reporting — some use HTTP or other protocols. The SOC module config indicates the module type; only MQTT-type modules should have their SOC forwarded by this integration.
 > ([openWB core setdata.py](https://github.com/openWB/core/blob/master/packages/helpermodules/setdata.py) — `process_vehicle_topic`)
 
+r[disc.isolation] Each discovered component instance MUST be stored and managed independently. Registering, updating, or removing one component instance MUST NOT mutate, overwrite, or invalidate the data point mappings, stable IDs, or configuration state of any other component instance — including instances of the same type (e.g., two PV inverters).
+
+> **Why:** A single installation may have multiple PV inverters, multiple batteries, or multiple vehicles, each mapped to different HA entities. If component state were shared or coupled, registering a second PV inverter could corrupt the first one's entity mapping, causing it to forward the wrong data or stop forwarding entirely. The wallbox firmware may independently cascade MQTT publishes across components — that is the firmware's responsibility, not the integration's.
+
 ### State Forwarding
 
 r[fwd.pv.power] The integration MUST forward PV power sensor state to `openWB/set/pv/{id}/get/power`.
