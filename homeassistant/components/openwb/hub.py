@@ -1,15 +1,15 @@
 """OpenWB2 MQTT Hub - manages MQTT connection and component discovery."""
 
-from __future__ import annotations
-
+from collections.abc import Callable
+from dataclasses import dataclass, field
 import json
 import logging
-from dataclasses import dataclass, field
 
 import paho.mqtt.client as mqtt
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryNotReady
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -26,7 +26,10 @@ class ForwardedComponent:
     """
 
     component_id: str
-    """Numeric ID assigned by the wallbox (e.g. 1 for pv/1, bat/1)."""
+    """Wallbox sequential slot ID (e.g. 1 for pv/1, bat/1)."""
+
+    stable_id: str
+    """Stable identifier for unique_id derivation: serial number or name."""
 
     name: str
     """Human-readable name from the wallbox MQTT config."""
@@ -74,7 +77,7 @@ class Hub:
         self._password: str | None = entry.data.get("password")
         self._client: mqtt.Client | None = None
         self._components: dict[str, ForwardedComponent] = {}
-        self._unsubscribers: list[callable] = []
+        self._unsubscribers: list[Callable] = []
 
     @property
     def components(self) -> dict[str, ForwardedComponent]:
@@ -85,9 +88,36 @@ class Hub:
         """Set up the MQTT connection and subscribe to discovery topics."""
         await self._connect_mqtt()
 
-    # r[mqtt.connect]
+    # r[ent.id-persist]
+    def _apply_mapping_from_options(self, component: ForwardedComponent) -> None:
+        """Apply persisted entity mappings from config_entry.options to a component.
+
+        The options flow stores the mapping as:
+            {comp_key::topic: entity_id, ...}
+
+        This method applies the persisted mapping to a single discovered
+        component's data_points.
+        """
+        options = self.entry.options
+        if not options:
+            return
+
+        comp_key = self._component_key(component)
+        for topic in component.data_points:
+            data_point_key = f"{comp_key}::{topic}"
+            if data_point_key in options:
+                component.data_points[topic] = options[data_point_key]
+
+    def _component_key(self, component: ForwardedComponent) -> str:
+        """Return the component key used in _components dict."""
+        return f"{component.component_type}_{component.component_id}"
+
+    # r[mqtt.connect] r[err.mqtt]
     async def _connect_mqtt(self) -> None:
-        """Connect to the MQTT broker and start the network loop."""
+        """Connect to the MQTT broker and start the network loop.
+
+        Raises ConfigEntryNotReady if the connection fails.
+        """
         self._client = mqtt.Client(
             callback_api_version=mqtt.CallbackAPIVersion.VERSION2,
         )
@@ -100,7 +130,12 @@ class Hub:
         self._client.on_message = self._on_message
 
         # r[err.timeout]
-        self._client.connect(self._host, self._port)
+        try:
+            self._client.connect(self._host, self._port)
+        except OSError as err:
+            raise ConfigEntryNotReady(
+                f"Failed to connect to MQTT broker at {self._host}:{self._port}: {err}"
+            ) from err
         self._client.loop_start()
 
     @callback
@@ -154,7 +189,7 @@ class Hub:
 
         try:
             payload = json.loads(msg.payload)
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except json.JSONDecodeError, UnicodeDecodeError:
             _LOGGER.debug("Failed to parse message on %s", topic)
             return
 
@@ -185,8 +220,13 @@ class Hub:
 
         Creates a ForwardedComponent with empty data point mappings.
         The user configures the mappings via the options flow.
+
+        Unique ID derivation (r[ent.id-source]):
+        - If payload contains a serial_number, use it (r[ent.id-built-in])
+        - Otherwise use the component name (r[ent.id-generic])
+        - If two components of the same type share a name, append the
+          wallbox slot ID to disambiguate (r[ent.id-collision])
         """
-        device_id = topic.split("/")[3]
         component_id = topic.split("/")[5]
         component_type = payload.get("type", "unknown")
         component_name = payload.get("name", "unknown")
@@ -196,6 +236,17 @@ class Hub:
             return
 
         topic_type = "pv" if component_type == "inverter" else component_type
+
+        # r[ent.id-source] r[ent.id-built-in]
+        serial = payload.get("serial_number") or payload.get("serial")
+        if serial:
+            stable_id = str(serial)
+        else:
+            # r[ent.id-generic]
+            stable_id = component_name
+
+        # r[ent.id-collision]
+        stable_id = self._resolve_stable_id(topic_type, stable_id, component_id)
 
         # r[fwd.pv.power] r[fwd.pv.energy]
         # r[fwd.bat.power] r[fwd.bat.soc] r[fwd.bat.imported] r[fwd.bat.exported]
@@ -218,17 +269,21 @@ class Hub:
 
         component = ForwardedComponent(
             component_id=component_id,
+            stable_id=stable_id,
             name=component_name,
             component_type=topic_type,
             data_points=data_points,
         )
-        self._components[component_id] = component
+        self._components[f"{topic_type}_{component_id}"] = component
+        # r[ent.id-persist]
+        self._apply_mapping_from_options(component)
 
         _LOGGER.info(
-            "Discovered %s component: %s (ID: %s)",
+            "Discovered %s component: %s (ID: %s, stable_id: %s)",
             topic_type,
             component_name,
             component_id,
+            stable_id,
         )
 
     # r[disc.vehicle.soc]
@@ -242,25 +297,57 @@ class Hub:
         soc_module_type = payload.get("type", "unknown")
 
         if soc_module_type != "mqtt":
-            _LOGGER.debug(
-                "Ignoring non-MQTT SOC module for vehicle %s", vehicle_id
-            )
+            _LOGGER.debug("Ignoring non-MQTT SOC module for vehicle %s", vehicle_id)
             return
 
+        # r[ent.id-source]
+        serial = payload.get("serial_number") or payload.get("serial")
+        stable_id = str(serial) if serial else f"Vehicle {vehicle_id}"
+        stable_id = self._resolve_stable_id("vehicle", stable_id, vehicle_id)
+
         # r[fwd.vehicle.soc]
-        data_points = {
+        data_points: dict[str, str | None] = {
             f"openWB/set/vehicle/{vehicle_id}/get/soc": None,
         }
 
         component = ForwardedComponent(
             component_id=vehicle_id,
+            stable_id=stable_id,
             name=f"Vehicle {vehicle_id}",
             component_type="vehicle",
             data_points=data_points,
         )
         self._components[f"vehicle_{vehicle_id}"] = component
+        # r[ent.id-persist]
+        self._apply_mapping_from_options(component)
 
-        _LOGGER.info("Discovered vehicle SOC module: ID %s", vehicle_id)
+        _LOGGER.info(
+            "Discovered vehicle SOC module: ID %s, stable_id: %s",
+            vehicle_id,
+            stable_id,
+        )
+
+    def _resolve_stable_id(self, comp_type: str, candidate: str, slot_id: str) -> str:
+        """Resolve stable_id, handling collisions (r[ent.id-collision]).
+
+        If another component of the same type already uses this stable_id,
+        append the wallbox slot ID to disambiguate.
+        """
+        for existing in self._components.values():
+            if (
+                existing.component_type == comp_type
+                and existing.stable_id == candidate
+            ):
+                _LOGGER.warning(
+                    "Stable ID collision for %s type: '%s' already used by slot %s, "
+                    "appending slot %s",
+                    comp_type,
+                    candidate,
+                    existing.component_id,
+                    slot_id,
+                )
+                return f"{candidate}_{slot_id}"
+        return candidate
 
     def publish_state(self, entity_id: str, new_state: str) -> None:
         """Publish an entity state change to the wallbox.

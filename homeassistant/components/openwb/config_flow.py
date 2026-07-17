@@ -1,19 +1,19 @@
 """Config flow for the openwb integration."""
 
-from __future__ import annotations
-
 import logging
-from typing import Any
+from typing import Any, override
 
 import paho.mqtt.client as mqtt
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.selector import EntitySelector, EntitySelectorConfig
 
 from .const import DOMAIN
+from .hub import OpenWBConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -48,11 +48,12 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
             client.username_pw_set(username, password)
 
         try:
-            client.connect(host, port, timeout=10)
+            client.connect(host, port)
             client.disconnect()
-            return True
         except (ConnectionRefusedError, OSError, mqtt.WebsocketConnectionError):
             return False
+        else:
+            return True
 
     result = await hass.async_add_executor_job(_test_mqtt_connection)
 
@@ -63,11 +64,12 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
 
 
 # r[cfg.setup] r[qs.config-flow]
-class ConfigFlow(ConfigFlow, domain=DOMAIN):
+class OpenWBConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for openwb."""
 
     VERSION = 1
 
+    @override
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -92,9 +94,7 @@ class ConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     # r[err.reauth] r[qs.reauthentication-flow]
-    async def async_step_reauth(
-        self, entry_data: dict[str, Any]
-    ) -> ConfigFlowResult:
+    async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
         """Handle re-authentication flow."""
         return await self.async_step_reauth_confirm()
 
@@ -139,6 +139,69 @@ class ConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="reauth_confirm",
             data_schema=schema,
             errors=errors,
+        )
+
+    @staticmethod
+    @override
+    def async_get_options_flow(
+        config_entry: OpenWBConfigEntry,
+    ) -> OpenWBOptionsFlow:
+        """Create the options flow."""
+        return OpenWBOptionsFlow(config_entry)
+
+
+# r[cfg.options] r[ent.id-persist]
+class OpenWBOptionsFlow(OptionsFlow):
+    """Handle options flow for openwb.
+
+    Lets the user configure which HA sensor entities map to each
+    discovered data point on the wallbox. The mapping is stored in
+    config_entry.options and persists across restarts.
+    """
+
+    def __init__(self, config_entry: OpenWBConfigEntry) -> None:
+        """Initialize options flow."""
+        self._config_entry = config_entry
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Manage the options."""
+        hub = self._config_entry.runtime_data
+        if user_input is not None:
+            # r[ent.id-persist]
+            return self.async_create_entry(title="", data=user_input)
+
+        # Build a schema with one entity selector per discovered data point
+        schema: dict[vol.Marker, Any] = {}
+
+        for comp_key, component in hub.components.items():
+            for topic in component.data_points:
+                data_point_key = f"{comp_key}::{topic}"
+                data_type = topic.split("/")[-1]
+                if data_type == "power":
+                    selector_config = EntitySelectorConfig(
+                        domain="sensor", device_class="power"
+                    )
+                elif data_type == "soc":
+                    selector_config = EntitySelectorConfig(
+                        domain="sensor", device_class="battery"
+                    )
+                elif data_type in ("imported", "exported"):
+                    selector_config = EntitySelectorConfig(
+                        domain="sensor", device_class="energy"
+                    )
+                else:
+                    selector_config = EntitySelectorConfig(domain="sensor")
+
+                schema[vol.Optional(data_point_key)] = EntitySelector(selector_config)
+
+        if not schema:
+            return self.async_abort(reason="no_components")
+
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(schema),
         )
 
 

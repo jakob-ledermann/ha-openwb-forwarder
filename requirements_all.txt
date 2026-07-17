@@ -1822,6 +1822,7 @@ ovoenergy==3.0.2
 p1monitor==3.2.0
 
 # homeassistant.components.mqtt
+# homeassistant.components.openwb
 paho-mqtt==2.1.0
 
 # homeassistant.components.paj_gps

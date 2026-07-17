@@ -1,11 +1,11 @@
 """The openwb integration."""
 
-from __future__ import annotations
-
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import Platform, EVENT_HOMEASSISTANT_STOP
-from homeassistant.core import HomeAssistant, callback, Event
-from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
+from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers.event import (
+    EventStateChangedData,
+    async_track_state_change_event,
+)
 
 from .hub import Hub, OpenWBConfigEntry
 
@@ -35,7 +35,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenWBConfigEntry) -> bo
 
     # r[fwd.event]
     @callback
-    def _state_publisher(evt: Event) -> None:
+    def _state_publisher(evt: Event[EventStateChangedData]) -> None:
         """Publish the state of an entity to the MQTT broker."""
         entity_id = evt.data["entity_id"]
         new_state = evt.data["new_state"]
