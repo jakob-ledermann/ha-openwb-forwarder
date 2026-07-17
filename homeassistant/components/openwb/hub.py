@@ -385,10 +385,7 @@ class Hub:
         append the wallbox slot ID to disambiguate.
         """
         for existing in self._components.values():
-            if (
-                existing.component_type == comp_type
-                and existing.stable_id == candidate
-            ):
+            if existing.component_type == comp_type and existing.stable_id == candidate:
                 _LOGGER.warning(
                     "Stable ID collision for %s type: '%s' already used by slot %s, "
                     "appending slot %s",
@@ -401,14 +398,14 @@ class Hub:
         return candidate
 
     # r[disc.notify] r[disc.notify-unconfigured] r[disc.actionable]
-    def _notify_new_component(self, comp_key: str, component: ForwardedComponent) -> None:
+    def _notify_new_component(
+        self, comp_key: str, component: ForwardedComponent
+    ) -> None:
         """Create a repair issue for a newly discovered unconfigured component."""
         if component.is_configured():
             return
 
-        unconfigured = [
-            c for c in self._components.values() if not c.is_configured()
-        ]
+        unconfigured = [c for c in self._components.values() if not c.is_configured()]
         names = ", ".join(f"{c.name} ({c.component_type})" for c in unconfigured)
 
         ir.async_create_issue(

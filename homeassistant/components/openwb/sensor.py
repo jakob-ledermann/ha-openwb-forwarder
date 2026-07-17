@@ -166,9 +166,7 @@ class OpenWBSensor(SensorEntity):
         self.entity_description = description
 
         # r[sen.unique] r[qs.entity-unique-id] r[ent.id-source]
-        self._attr_unique_id = (
-            f"openwb_{component.stable_id}_{description.key}"
-        )
+        self._attr_unique_id = f"openwb_{component.stable_id}_{description.key}"
         self._attr_translation_placeholders = {
             "name": component.name,
         }

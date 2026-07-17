@@ -36,17 +36,17 @@
     }
   },
   "issues": {
+    "component_removed": {
+      "description": "The component {component} has been removed from MQTT discovery. Please remove the associated mapping from the integration options.",
+      "title": "Component removed"
+    },
     "firmware_version_detected": {
-      "title": "OpenWB2 firmware version {version} detected",
-      "description": "Your OpenWB2 wallbox (device {device_id}) is running firmware version {version}. This version may not be fully compatible with the integration. Please check the documentation for supported firmware versions."
+      "description": "Your OpenWB2 wallbox (device {device_id}) is running firmware version {version}. This version may not be fully compatible with the integration. Please check the documentation for supported firmware versions.",
+      "title": "OpenWB2 firmware version {version} detected"
     },
     "new_component_unconfigured": {
-      "title": "New components discovered",
-      "description": "The following components have been discovered but are not yet configured: {components}. Please configure the data point mappings in the integration options."
-    },
-    "component_removed": {
-      "title": "Component removed",
-      "description": "The component {component} has been removed from MQTT discovery. Please remove the associated mapping from the integration options."
+      "description": "The following components have been discovered but are not yet configured: {components}. Please configure the data point mappings in the integration options.",
+      "title": "New components discovered"
     }
   }
 }

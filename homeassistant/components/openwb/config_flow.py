@@ -50,7 +50,7 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
         try:
             client.connect(host, port)
             client.disconnect()
-        except (ConnectionRefusedError, OSError, mqtt.WebsocketConnectionError):
+        except ConnectionRefusedError, OSError, mqtt.WebsocketConnectionError:
             return False
         else:
             return True
