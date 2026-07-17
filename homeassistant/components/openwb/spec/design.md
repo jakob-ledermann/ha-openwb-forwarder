@@ -377,7 +377,7 @@ r[disc.removal-notify] The integration MUST create a repair issue when a previou
 > **Why:** If a PV inverter or battery is decommissioned or goes offline permanently, its sensor entities will show stale data. A repair issue alerts the user so they can remove the mapping and clean up stale entities (r[ent.remove]), preventing confusion in dashboards and automations. Natively supported components do not need removal notifications because this integration does not manage their data flow.
 > ([HA Repair Issues](https://developers.home-assistant.io/docs/core/platform/repairs/) — informational repair issues)
 
-r[disc.removal-actionable] The removal repair issue MUST provide a direct action that opens the options flow with the stale component pre-selected for removal.
+r[disc.removal-actionable] The removal repair issue MUST provide a direct action that opens the options flow with the stale component preselected for removal.
 
 > **Why:** Similar to the addition flow, reducing navigation friction ensures users actually clean up stale configurations rather than leaving them indefinitely, which would degrade data quality and UI clarity.
 > ([HA Repair Issues](https://developers.home-assistant.io/docs/core/platform/repairs/) — `RepairsFlow` for automatic repair)
