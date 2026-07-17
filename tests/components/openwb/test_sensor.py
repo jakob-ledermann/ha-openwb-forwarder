@@ -200,3 +200,93 @@ async def test_native_value_none_when_no_mapping(hass: HomeAssistant) -> None:
     )
 
     assert power_sensor.native_value is None
+
+
+# r[verify qs.entity-unavailable]
+async def test_sensor_unavailable_when_source_unavailable(hass: HomeAssistant) -> None:
+    """Test that sensor is unavailable when source entity is unavailable."""
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+    hub._handle_component_config(
+        "openWB/system/device/1/component/1/config",
+        {"name": "PV", "type": "pv"},
+    )
+    hub.components["pv_1"].data_points["openWB/set/pv/1/get/power"] = "sensor.solar_power"
+    entry.runtime_data = hub
+
+    hass.states.async_set("sensor.solar_power", "unavailable")
+
+    mock_add_entities = MagicMock()
+    await async_setup_entry(hass, entry, mock_add_entities)
+
+    power_sensor = next(
+        e for e in mock_add_entities.call_args[0][0]
+        if e.entity_description.key == "power"
+    )
+    power_sensor.hass = hass
+
+    assert power_sensor.available is False
+
+
+# r[verify qs.entity-unavailable]
+async def test_sensor_available_when_source_available(hass: HomeAssistant) -> None:
+    """Test that sensor is available when source entity is available."""
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+    hub._handle_component_config(
+        "openWB/system/device/1/component/1/config",
+        {"name": "PV", "type": "pv"},
+    )
+    hub.components["pv_1"].data_points["openWB/set/pv/1/get/power"] = "sensor.solar_power"
+    entry.runtime_data = hub
+
+    hass.states.async_set("sensor.solar_power", "1500")
+
+    mock_add_entities = MagicMock()
+    await async_setup_entry(hass, entry, mock_add_entities)
+
+    power_sensor = next(
+        e for e in mock_add_entities.call_args[0][0]
+        if e.entity_description.key == "power"
+    )
+    power_sensor.hass = hass
+
+    assert power_sensor.available is True
+
+
+# r[verify qs.entity-unavailable]
+async def test_sensor_unavailable_when_no_mapping(hass: HomeAssistant) -> None:
+    """Test that sensor is unavailable when no entity is mapped."""
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+    hub._handle_component_config(
+        "openWB/system/device/1/component/1/config",
+        {"name": "PV", "type": "pv"},
+    )
+    entry.runtime_data = hub
+
+    mock_add_entities = MagicMock()
+    await async_setup_entry(hass, entry, mock_add_entities)
+
+    power_sensor = next(
+        e for e in mock_add_entities.call_args[0][0]
+        if e.entity_description.key == "power"
+    )
+    power_sensor.hass = hass
+
+    assert power_sensor.available is False

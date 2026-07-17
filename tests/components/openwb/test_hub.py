@@ -8,6 +8,7 @@ from homeassistant.components.openwb.hub import Hub
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers import issue_registry as ir
 
 from tests.common import MockConfigEntry
 
@@ -298,3 +299,72 @@ async def test_unload_cleans_up(hass: HomeAssistant) -> None:
     mock_client.disconnect.assert_called_once()
     assert hub._client is None
     assert len(hub._unsubscribers) == 0
+
+
+# r[verify fw.detect] r[verify fw.warn]
+async def test_firmware_version_detection(hass: HomeAssistant) -> None:
+    """Test that firmware version is detected from MQTT."""
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+
+    hub._handle_firmware_version(
+        "openWB/system/device/1/get/firmware_version",
+        {"firmware_version": "2.1.9"},
+    )
+
+    assert hub.firmware_version == "2.1.9"
+
+
+# r[verify disc.notify] r[verify disc.notify-unconfigured] r[verify disc.actionable]
+async def test_new_component_creates_repair_issue(hass: HomeAssistant) -> None:
+    """Test that a new unconfigured component creates a repair issue."""
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+
+    hub._handle_component_config(
+        "openWB/system/device/1/component/1/config",
+        {"name": "PV Inverter", "type": "pv"},
+    )
+
+    issues = ir.async_get(hass)
+    issue = issues.async_get_issue("openwb", "new_component_unconfigured")
+    assert issue is not None
+    assert issue.translation_key == "new_component_unconfigured"
+
+
+# r[verify disc.removal-notify] r[verify disc.removal-actionable]
+async def test_removed_component_creates_repair_issue(hass: HomeAssistant) -> None:
+    """Test that a removed component creates a repair issue."""
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+
+    # Add a component
+    hub._handle_component_config(
+        "openWB/system/device/1/component/1/config",
+        {"name": "PV Inverter", "type": "pv"},
+    )
+    hub._known_components.add("pv_1")
+
+    # Remove it
+    hub._components.clear()
+    hub.check_removed_components()
+
+    issues = ir.async_get(hass)
+    issue = issues.async_get_issue("openwb", "component_removed_pv_1")
+    assert issue is not None
+    assert issue.translation_key == "component_removed"

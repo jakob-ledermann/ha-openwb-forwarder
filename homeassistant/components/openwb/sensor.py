@@ -19,9 +19,8 @@ from homeassistant.helpers.event import (
     async_track_state_change_event,
 )
 
+from .const import DOMAIN
 from .hub import ForwardedComponent, Hub, OpenWBConfigEntry
-
-DOMAIN = "openwb"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -181,6 +180,28 @@ class OpenWBSensor(SensorEntity):
             manufacturer="OpenWB",
             entry_type=DeviceEntryType.SERVICE,
         )
+
+    # r[qs.entity-unavailable]
+    @override
+    @property
+    def available(self) -> bool:
+        """Return True if the source entity is available."""
+        topic = self._get_mqtt_topic()
+        if topic is None:
+            return False
+
+        component = self.hub.components.get(self._component_key)
+        if component is None:
+            return False
+
+        entity_id = component.data_points.get(topic)
+        if entity_id is None:
+            return False
+
+        state = self.hass.states.get(entity_id)
+        if state is None:
+            return False
+        return state.state != "unavailable"
 
     @override
     @property

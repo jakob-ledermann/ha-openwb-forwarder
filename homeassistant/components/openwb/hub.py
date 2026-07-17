@@ -10,6 +10,9 @@ import paho.mqtt.client as mqtt
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers import issue_registry as ir
+
+from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -78,6 +81,8 @@ class Hub:
         self._client: mqtt.Client | None = None
         self._components: dict[str, ForwardedComponent] = {}
         self._unsubscribers: list[Callable] = []
+        self._known_components: set[str] = set()
+        self.firmware_version: str | None = None
 
     @property
     def components(self) -> dict[str, ForwardedComponent]:
@@ -163,6 +168,8 @@ class Hub:
         client.subscribe("openWB/system/device/+/component/+/config")
         # r[disc.vehicle]
         client.subscribe("openWB/vehicle/+/soc_module/config")
+        # r[fw.detect]
+        client.subscribe("openWB/system/device/+/get/firmware_version")
 
     # r[mqtt.reconnect]
     @callback
@@ -199,6 +206,8 @@ class Hub:
             self._handle_device_config(topic, payload)
         elif "/vehicle/+/soc_module/config" in topic:
             self._handle_vehicle_config(topic, payload)
+        elif "/get/firmware_version" in topic:
+            self._handle_firmware_version(topic, payload)
 
     def _handle_device_config(self, topic: str, payload: dict) -> None:
         """Handle device configuration message.
@@ -213,6 +222,31 @@ class Hub:
             return
 
         _LOGGER.debug("Discovered MQTT device %s", device_id)
+
+    # r[fw.detect] r[fw.warn]
+    def _handle_firmware_version(self, topic: str, payload: dict) -> None:
+        """Handle firmware version message from the wallbox."""
+        device_id = topic.split("/")[3]
+        version = payload.get("firmware_version") or payload.get("version")
+        if version is None:
+            return
+
+        self.firmware_version = str(version)
+        _LOGGER.info("OpenWB2 firmware version: %s (device %s)", version, device_id)
+
+        # r[fw.warn]
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            f"firmware_version_{device_id}",
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="firmware_version_detected",
+            translation_placeholders={
+                "version": str(version),
+                "device_id": device_id,
+            },
+        )
 
     # r[disc.pv] r[disc.bat]
     def _handle_component_config(self, topic: str, payload: dict) -> None:
@@ -267,6 +301,9 @@ class Hub:
         if not data_points:
             return
 
+        comp_key = f"{topic_type}_{component_id}"
+        is_new = comp_key not in self._components
+
         component = ForwardedComponent(
             component_id=component_id,
             stable_id=stable_id,
@@ -274,7 +311,7 @@ class Hub:
             component_type=topic_type,
             data_points=data_points,
         )
-        self._components[f"{topic_type}_{component_id}"] = component
+        self._components[comp_key] = component
         # r[ent.id-persist]
         self._apply_mapping_from_options(component)
 
@@ -285,6 +322,11 @@ class Hub:
             component_id,
             stable_id,
         )
+
+        if is_new:
+            self._known_components.add(comp_key)
+            # r[ent.dynamic] r[disc.notify]
+            self._notify_new_component(comp_key, component)
 
     # r[disc.vehicle.soc]
     def _handle_vehicle_config(self, topic: str, payload: dict) -> None:
@@ -317,7 +359,10 @@ class Hub:
             component_type="vehicle",
             data_points=data_points,
         )
-        self._components[f"vehicle_{vehicle_id}"] = component
+        comp_key = f"vehicle_{vehicle_id}"
+        is_new = comp_key not in self._components
+
+        self._components[comp_key] = component
         # r[ent.id-persist]
         self._apply_mapping_from_options(component)
 
@@ -326,6 +371,11 @@ class Hub:
             vehicle_id,
             stable_id,
         )
+
+        if is_new:
+            self._known_components.add(comp_key)
+            # r[ent.dynamic] r[disc.notify]
+            self._notify_new_component(comp_key, component)
 
     def _resolve_stable_id(self, comp_type: str, candidate: str, slot_id: str) -> str:
         """Resolve stable_id, handling collisions (r[ent.id-collision]).
@@ -348,6 +398,52 @@ class Hub:
                 )
                 return f"{candidate}_{slot_id}"
         return candidate
+
+    # r[disc.notify] r[disc.notify-unconfigured] r[disc.actionable]
+    def _notify_new_component(self, comp_key: str, component: ForwardedComponent) -> None:
+        """Create a repair issue for a newly discovered unconfigured component."""
+        if component.is_configured():
+            return
+
+        unconfigured = [
+            c for c in self._components.values() if not c.is_configured()
+        ]
+        names = ", ".join(f"{c.name} ({c.component_type})" for c in unconfigured)
+
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            "new_component_unconfigured",
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="new_component_unconfigured",
+            translation_placeholders={
+                "components": names,
+            },
+        )
+
+    # r[disc.removal-notify] r[disc.removal-actionable]
+    def check_removed_components(self) -> None:
+        """Check for components that were previously known but are no longer discovered.
+
+        Creates a repair issue for each removed component so the user can
+        clean up stale entities and mappings.
+        """
+        current_keys = set(self._components.keys())
+        for known_key in list(self._known_components):
+            if known_key not in current_keys:
+                _LOGGER.info("Component %s was removed from MQTT discovery", known_key)
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    f"component_removed_{known_key}",
+                    is_fixable=False,
+                    severity=ir.IssueSeverity.WARNING,
+                    translation_key="component_removed",
+                    translation_placeholders={
+                        "component": known_key,
+                    },
+                )
 
     def publish_state(self, entity_id: str, new_state: str) -> None:
         """Publish an entity state change to the wallbox.
