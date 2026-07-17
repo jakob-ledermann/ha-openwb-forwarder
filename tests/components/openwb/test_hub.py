@@ -624,7 +624,7 @@ async def test_component_instances_are_independent(
         all_topics.update(comp.data_points.keys())
 
 
-# r[verify fwd.filter]
+# r[verify fwd.match]
 async def test_publish_state_ignores_unmapped_entity(hass: HomeAssistant) -> None:
     """Property: For ANY call to publish_state where the entity_id does not
     match any mapped entity in any component's data_points, the Hub MUST
@@ -654,7 +654,7 @@ async def test_publish_state_ignores_unmapped_entity(hass: HomeAssistant) -> Non
     mock_client.publish.assert_not_called()
 
 
-# r[verify fwd.pv.power] r[verify fwd.bat.power]
+# r[verify fwd.match]
 async def test_publish_state_multiple_matching_topics(hass: HomeAssistant) -> None:
     """Property: For ANY entity_id that is mapped to data points on more
     than one component (e.g., both a PV power and a bat power topic),

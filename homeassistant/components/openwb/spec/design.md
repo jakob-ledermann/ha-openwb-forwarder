@@ -135,6 +135,10 @@ r[fwd.filter] The integration MUST only forward state changes for configured ent
 > **Why:** HA fires state change events for all entities in the system. Without filtering, the integration would process millions of irrelevant events, wasting CPU and potentially overwhelming the MQTT broker with unnecessary publishes.
 > ([HA Event Listeners](https://developers.home-assistant.io/docs/integration_listen_events/) — `async_track_state_change_event` routes by entity_id for efficient filtering)
 
+r[fwd.match] When a tracked entity's state changes, the integration MUST publish the new state value to every MQTT topic across all components where that entity is mapped. If the entity is not mapped to any topic, the integration MUST silently perform no publish.
+
+> **Why:** A single HA entity may be the data source for multiple wallbox components (e.g., a shared power sensor feeding both a PV and a battery topic). The integration must fan out the state change to all matching topics, not just the first one found. Conversely, if an entity is tracked but not currently mapped to any topic, the integration should not error or log excessively — the mapping may be temporarily empty during configuration.
+
 ### Sensor Entities
 
 r[sen.pv] The integration MUST create sensor entities for PV power and energy.
@@ -400,3 +404,9 @@ r[fw.warn] The integration MUST create a repair issue if the detected firmware v
 r[fw.update] The known-compatible firmware list MUST be maintained independently of the integration code, so it can be updated without a full integration release.
 
 > **Why:** New wallbox firmware releases are frequent. Updating a compatibility list should not require users to update the entire integration. The list can live in a documentation file or a remotely updatable source.
+
+---
+
+### TBD: Unit of Measurement
+
+> The integration currently passes through the raw state value from HA entities without unit conversion. If the HA entity reports in kW but the wallbox expects W (or vice versa), the forwarded value will be incorrect. A future requirement should address whether the integration must validate unit compatibility, perform automatic conversion, or document the expected units for each data point. At minimum, the documentation should state that units must match and recommend using a helper entity as intermediary if conversion is needed.
