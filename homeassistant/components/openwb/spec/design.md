@@ -431,6 +431,30 @@ r[fw.update] The known-compatible firmware list MUST be maintained independently
 
 ---
 
-### TBD: Unit of Measurement
+### Open: Unit of Measurement
 
-> The integration currently passes through the raw state value from HA entities without unit conversion. If the HA entity reports in kW but the wallbox expects W (or vice versa), the forwarded value will be incorrect. A future requirement should address whether the integration must validate unit compatibility, perform automatic conversion, or document the expected units for each data point. At minimum, the documentation should state that units must match and recommend using a helper entity as intermediary if conversion is needed.
+> The integration currently passes through the raw state value from HA entities
+> without unit conversion. If the HA entity reports in kW but the wallbox
+> expects W (or vice versa), the forwarded value will be incorrect.
+>
+> The ideal solution is automatic unit conversion with user visibility:
+> convert units where needed, display the performed calculation in the UI,
+> and allow the user to override or supply their own computation.
+>
+> Feasibility depends on answering these questions:
+>
+> 1. **Can we detect unit mismatches automatically?** Does HA expose the
+>    entity's unit in a reliable, standardized way that can be compared
+>    against the wallbox's expected unit?
+> 2. **How fixed are the wallbox's unit requirements?** Are the expected
+>    units documented and immutable per topic, or do they vary by firmware
+>    version or configuration?
+> 3. **Does HA provide a UI mechanism for users to configure manual
+>    computation?** (e.g., template entities, helper entities, or the
+>    options flow for custom formulas.)
+> 4. **Can we display generated conversions in the same UI interface?**
+>    Is there an HA pattern for showing derived values alongside raw
+>    values within an integration's options flow or entity attributes?
+>
+> Some of these may be answerable from HA documentation alone; others may
+> require experimental sub-projects to confirm behavior in practice.
