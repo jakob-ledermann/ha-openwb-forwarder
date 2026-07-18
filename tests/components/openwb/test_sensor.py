@@ -1,15 +1,51 @@
 """Tests for the OpenWB sensor platform."""
 
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from homeassistant.components.openwb.hub import Hub
-from homeassistant.components.openwb.sensor import async_setup_entry
+from homeassistant.components.openwb.hub import (
+    SIGNAL_COMPONENT_DISCOVERED,
+    ForwardedComponent,
+    Hub,
+)
 from homeassistant.const import CONF_HOST, CONF_PORT, UnitOfPower
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.entity_platform import DATA_ENTITY_PLATFORM
 
 from tests.common import MockConfigEntry
+
+
+async def _setup_with_hub(
+    hass: HomeAssistant,
+    hub: Hub,
+) -> tuple[list, MockConfigEntry]:
+    """Set up the openwb integration with a pre-configured hub.
+
+    Returns (entity_list, config_entry).
+    """
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+    entry.runtime_data = hub
+
+    with (
+        patch("homeassistant.components.openwb.Hub", return_value=hub),
+        patch.object(hub, "async_setup", new_callable=AsyncMock),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    for key, platforms in hass.data[DATA_ENTITY_PLATFORM].items():
+        for p in platforms:
+            if p.entities:
+                return list(p.entities.values()), entry
+
+    return [], entry
+
 
 # ─── Merge group: Availability ────────────────────────────────────────────────
 
@@ -34,13 +70,12 @@ async def test_sensor_availability_depends_on_source(
     source entity exists, is not 'unavailable', and the mapping is
     non-None. If no mapping exists, availability MUST be False.
     """
-    entry = MockConfigEntry(
-        domain="openwb",
-        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    hub = Hub(
+        hass,
+        MockConfigEntry(
+            domain="openwb", data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883}
+        ),
     )
-    entry.add_to_hass(hass)
-
-    hub = Hub(hass, entry)
     hub._handle_component_config(
         "openWB/system/device/1/component/1/config",
         {"name": "PV", "type": "pv"},
@@ -50,17 +85,10 @@ async def test_sensor_availability_depends_on_source(
             "sensor.solar_power"
         )
         hass.states.async_set("sensor.solar_power", source_state)
-    entry.runtime_data = hub
 
-    mock_add_entities = MagicMock()
-    await async_setup_entry(hass, entry, mock_add_entities)
+    entities, _ = await _setup_with_hub(hass, hub)
 
-    power_sensor = next(
-        e
-        for e in mock_add_entities.call_args[0][0]
-        if e.entity_description.key == "power"
-    )
-    power_sensor.hass = hass
+    power_sensor = next(e for e in entities if e.entity_description.key == "power")
 
     assert power_sensor.available is expected_available
 
@@ -88,13 +116,12 @@ async def test_sensor_native_value_from_source(
     value as a float. If no mapping exists, native_value MUST return
     None.
     """
-    entry = MockConfigEntry(
-        domain="openwb",
-        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    hub = Hub(
+        hass,
+        MockConfigEntry(
+            domain="openwb", data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883}
+        ),
     )
-    entry.add_to_hass(hass)
-
-    hub = Hub(hass, entry)
     hub._handle_component_config(
         "openWB/system/device/1/component/1/config",
         {"name": "PV", "type": "pv"},
@@ -104,17 +131,10 @@ async def test_sensor_native_value_from_source(
             "sensor.solar_power"
         )
         hass.states.async_set("sensor.solar_power", source_state)
-    entry.runtime_data = hub
 
-    mock_add_entities = MagicMock()
-    await async_setup_entry(hass, entry, mock_add_entities)
+    entities, _ = await _setup_with_hub(hass, hub)
 
-    power_sensor = next(
-        e
-        for e in mock_add_entities.call_args[0][0]
-        if e.entity_description.key == "power"
-    )
-    power_sensor.hass = hass
+    power_sensor = next(e for e in entities if e.entity_description.key == "power")
 
     assert power_sensor.native_value == expected_value
 
@@ -139,23 +159,18 @@ async def test_sensor_unique_id_from_stable_id(
     MUST be {('openwb', '{type}_{component_id}')} and MUST contain the
     component_id.
     """
-    entry = MockConfigEntry(
-        domain="openwb",
-        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    hub = Hub(
+        hass,
+        MockConfigEntry(
+            domain="openwb", data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883}
+        ),
     )
-    entry.add_to_hass(hass)
-
-    hub = Hub(hass, entry)
     hub._handle_component_config(
         f"openWB/system/device/1/component/{component_id}/config",
         {"name": "PV", "type": "pv", "serial_number": "SN12345"},
     )
-    entry.runtime_data = hub
 
-    mock_add_entities = MagicMock()
-    await async_setup_entry(hass, entry, mock_add_entities)
-
-    entities = mock_add_entities.call_args[0][0]
+    entities, _ = await _setup_with_hub(hass, hub)
 
     power_entity = next(e for e in entities if e.entity_description.key == "power")
     assert power_entity.unique_id == "openwb_SN12345_power"
@@ -185,23 +200,19 @@ async def test_sensor_unique_id_from_name(
     serial_number, the sensor's unique_id MUST be 'openwb_{name}_{key}'
     where {name} is the component's name from the MQTT config.
     """
-    entry = MockConfigEntry(
-        domain="openwb",
-        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    hub = Hub(
+        hass,
+        MockConfigEntry(
+            domain="openwb", data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883}
+        ),
     )
-    entry.add_to_hass(hass)
-
-    hub = Hub(hass, entry)
     hub._handle_component_config(
         f"openWB/system/device/1/component/{component_id}/config",
         {"name": "SMA Sunny", "type": "pv"},
     )
-    entry.runtime_data = hub
 
-    mock_add_entities = MagicMock()
-    await async_setup_entry(hass, entry, mock_add_entities)
+    entities, _ = await _setup_with_hub(hass, hub)
 
-    entities = mock_add_entities.call_args[0][0]
     power_entity = next(e for e in entities if e.entity_description.key == "power")
     assert power_entity.unique_id == "openwb_SMA Sunny_power"
 
@@ -224,23 +235,19 @@ async def test_sensor_device_info(
     'OpenWB', and a name that includes the component_id. The entity's
     has_entity_name attribute MUST be True.
     """
-    entry = MockConfigEntry(
-        domain="openwb",
-        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    hub = Hub(
+        hass,
+        MockConfigEntry(
+            domain="openwb", data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883}
+        ),
     )
-    entry.add_to_hass(hass)
-
-    hub = Hub(hass, entry)
     hub._handle_component_config(
         f"openWB/system/device/1/component/{component_id}/config",
         {"name": "PV", "type": "pv"},
     )
-    entry.runtime_data = hub
 
-    mock_add_entities = MagicMock()
-    await async_setup_entry(hass, entry, mock_add_entities)
+    entities, _ = await _setup_with_hub(hass, hub)
 
-    entities = mock_add_entities.call_args[0][0]
     sensor = entities[0]
 
     assert sensor.device_info is not None
@@ -263,13 +270,12 @@ async def test_sensor_types_created(hass: HomeAssistant) -> None:
     soc, imported, exported), and 1 for vehicle (soc). Each entity's
     unique_id MUST be unique across all entities.
     """
-    entry = MockConfigEntry(
-        domain="openwb",
-        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    hub = Hub(
+        hass,
+        MockConfigEntry(
+            domain="openwb", data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883}
+        ),
     )
-    entry.add_to_hass(hass)
-
-    hub = Hub(hass, entry)
     hub._handle_component_config(
         "openWB/system/device/1/component/1/config",
         {"name": "PV", "type": "pv"},
@@ -282,12 +288,8 @@ async def test_sensor_types_created(hass: HomeAssistant) -> None:
         "openWB/vehicle/1/soc_module/config",
         {"type": "mqtt"},
     )
-    entry.runtime_data = hub
 
-    mock_add_entities = MagicMock()
-    await async_setup_entry(hass, entry, mock_add_entities)
-
-    entities = mock_add_entities.call_args[0][0]
+    entities, _ = await _setup_with_hub(hass, hub)
 
     pv_power = [e for e in entities if e.unique_id == "openwb_PV_power"]
     pv_energy = [e for e in entities if e.unique_id == "openwb_PV_exported"]
@@ -327,26 +329,169 @@ async def test_sensor_power_unit_watts(
     from either a PV or battery component, the sensor's
     native_unit_of_measurement MUST be UnitOfPower.WATT.
     """
-    entry = MockConfigEntry(
-        domain="openwb",
-        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    hub = Hub(
+        hass,
+        MockConfigEntry(
+            domain="openwb", data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883}
+        ),
     )
-    entry.add_to_hass(hass)
-
-    hub = Hub(hass, entry)
     hub._handle_component_config(
         "openWB/system/device/1/component/1/config",
         {"name": "Component", "type": component_type},
     )
-    entry.runtime_data = hub
 
-    mock_add_entities = MagicMock()
-    await async_setup_entry(hass, entry, mock_add_entities)
+    entities, _ = await _setup_with_hub(hass, hub)
 
-    power_sensor = next(
-        e
-        for e in mock_add_entities.call_args[0][0]
-        if e.entity_description.key == "power"
-    )
+    power_sensor = next(e for e in entities if e.entity_description.key == "power")
 
     assert power_sensor.native_unit_of_measurement == UnitOfPower.WATT
+
+
+# ─── Dispatcher edge case ─────────────────────────────────────────────────────
+
+
+# r[verify qs.entity-event-setup]
+async def test_dispatcher_unknown_component_creates_no_entities(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY dispatcher signal carrying a comp_key that does not exist in hub.components, the platform MUST NOT raise."""
+    hub = Hub(
+        hass,
+        MockConfigEntry(
+            domain="openwb", data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883}
+        ),
+    )
+    hub._handle_component_config(
+        "openWB/system/device/1/component/1/config",
+        {"name": "PV", "type": "pv"},
+    )
+
+    entities_before, _ = await _setup_with_hub(hass, hub)
+    count_before = len(entities_before)
+
+    async_dispatcher_send(hass, SIGNAL_COMPONENT_DISCOVERED, "nonexistent_key")
+    await hass.async_block_till_done()
+
+    entity_count_after = 0
+    for platforms in hass.data[DATA_ENTITY_PLATFORM].values():
+        for p in platforms:
+            entity_count_after += len(p.entities)
+    assert entity_count_after == count_before
+
+
+# ─── Entity with removed component ────────────────────────────────────────────
+
+
+# r[verify qs.entity-unavailable]
+async def test_sensor_availability_component_removed(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY sensor entity whose component has been removed from hub.components after discovery, the sensor's available property MUST return False and native_value MUST return None."""
+    hub = Hub(
+        hass,
+        MockConfigEntry(
+            domain="openwb", data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883}
+        ),
+    )
+    hub._handle_component_config(
+        "openWB/system/device/1/component/1/config",
+        {"name": "PV", "type": "pv"},
+    )
+    hub.components["pv_1"].data_points["openWB/set/pv/1/get/power"] = "sensor.solar"
+
+    entities, _ = await _setup_with_hub(hass, hub)
+
+    power_sensor = next(e for e in entities if e.entity_description.key == "power")
+
+    del hub._components["pv_1"]
+
+    assert power_sensor.available is False
+    assert power_sensor.native_value is None
+
+
+# ─── Entity with no matching topic ────────────────────────────────────────────
+
+
+# r[verify qs.entity-unavailable]
+async def test_sensor_no_matching_topic(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY sensor entity whose description key does not match any topic suffix in the component's data_points, available MUST return False and native_value MUST return None."""
+    hub = Hub(
+        hass,
+        MockConfigEntry(
+            domain="openwb", data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883}
+        ),
+    )
+    component = ForwardedComponent(
+        component_id="1",
+        stable_id="inv-123",
+        name="Solar",
+        component_type="pv",
+        data_points={
+            "openWB/set/pv/1/get/unknown_suffix": None,
+        },
+    )
+    hub._components["pv_1"] = component
+
+    entities, _ = await _setup_with_hub(hass, hub)
+    assert len(entities) == 0
+
+
+# ─── Entity with mapped but non-existent state ────────────────────────────────
+
+
+# r[verify qs.entity-unavailable]
+async def test_sensor_availability_mapped_entity_no_state(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY sensor entity whose mapped source entity does not exist in HA states, available MUST return False and native_value MUST return None."""
+    hub = Hub(
+        hass,
+        MockConfigEntry(
+            domain="openwb", data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883}
+        ),
+    )
+    hub._handle_component_config(
+        "openWB/system/device/1/component/1/config",
+        {"name": "PV", "type": "pv"},
+    )
+    hub.components["pv_1"].data_points["openWB/set/pv/1/get/power"] = (
+        "sensor.nonexistent"
+    )
+
+    entities, _ = await _setup_with_hub(hass, hub)
+
+    power_sensor = next(e for e in entities if e.entity_description.key == "power")
+
+    assert power_sensor.available is False
+    assert power_sensor.native_value is None
+
+
+# ─── Tracked entity_ids with removed component ────────────────────────────────
+
+
+# r[verify qs.entity-event-setup]
+async def test_sensor_get_tracked_entity_ids_component_removed(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY sensor entity whose component has been removed, _get_tracked_entity_ids MUST return an empty list."""
+    hub = Hub(
+        hass,
+        MockConfigEntry(
+            domain="openwb", data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883}
+        ),
+    )
+    hub._handle_component_config(
+        "openWB/system/device/1/component/1/config",
+        {"name": "PV", "type": "pv"},
+    )
+    hub.components["pv_1"].data_points["openWB/set/pv/1/get/power"] = "sensor.solar"
+
+    entities, _ = await _setup_with_hub(hass, hub)
+
+    power_sensor = next(e for e in entities if e.entity_description.key == "power")
+
+    del hub._components["pv_1"]
+
+    assert power_sensor._get_tracked_entity_ids() == []

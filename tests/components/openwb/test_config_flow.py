@@ -1,11 +1,11 @@
 """Test the openwb config flow."""
 
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
 from homeassistant import config_entries
-from homeassistant.components.openwb.config_flow import CannotConnect
+from homeassistant.components.openwb.config_flow import CannotConnect, validate_input
 from homeassistant.components.openwb.const import DOMAIN
 from homeassistant.components.openwb.hub import ForwardedComponent, Hub
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
@@ -110,6 +110,208 @@ async def test_form_cannot_connect(
     assert result["title"] == "OpenWB (192.168.1.100)"
     assert result["data"] == MOCK_USER_INPUT
     assert len(mock_setup_entry.mock_calls) == 1
+
+
+# r[verify cfg.test] r[verify qs.test-before-configure]
+async def test_form_unexpected_exception(
+    hass: HomeAssistant, mock_setup_entry: AsyncMock
+) -> None:
+    """Property: For ANY config flow submission where validate_input raises.
+
+    an unexpected (non-CannotConnect) exception, the flow MUST return to
+    the form step with error {'base': 'unknown'} and MUST NOT create a
+    config entry.
+    """
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+
+    with patch(
+        "homeassistant.components.openwb.config_flow.validate_input",
+        side_effect=RuntimeError("boom"),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            MOCK_USER_INPUT,
+        )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "unknown"}
+
+
+# r[verify err.reauth] r[verify qs.reauthentication-flow]
+async def test_reauth_flow_unexpected_exception(
+    hass: HomeAssistant, mock_setup_entry: AsyncMock
+) -> None:
+    """Property: For ANY reauthentication flow where validate_input raises.
+
+    an unexpected (non-CannotConnect) exception, the flow MUST return to
+    the form step with error {'base': 'unknown'}.
+    """
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+        unique_id="192.168.1.100",
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={
+            "source": config_entries.SOURCE_REAUTH,
+            "entry_id": entry.entry_id,
+        },
+        data=entry.data,
+    )
+
+    with patch(
+        "homeassistant.components.openwb.config_flow.validate_input",
+        side_effect=RuntimeError("boom"),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {
+                CONF_USERNAME: "new-username",
+                CONF_PASSWORD: "new-password",
+            },
+        )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "unknown"}
+
+
+# r[verify cfg.test]
+async def test_validate_input_connects_and_disconnects(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY call to validate_input with valid MQTT credentials, the function MUST connect to the broker, disconnect, and return a title containing the host."""
+    mock_client = MagicMock()
+    with patch(
+        "homeassistant.components.openwb.config_flow.mqtt.Client",
+        return_value=mock_client,
+    ):
+        result = await validate_input(
+            hass,
+            {
+                CONF_HOST: "192.168.1.100",
+                CONF_PORT: 1883,
+                CONF_USERNAME: "user",
+                CONF_PASSWORD: "pass",
+            },
+        )
+
+    mock_client.username_pw_set.assert_called_once_with("user", "pass")
+    mock_client.connect.assert_called_once_with("192.168.1.100", 1883)
+    mock_client.disconnect.assert_called_once()
+    assert result["title"] == "OpenWB (192.168.1.100)"
+
+
+# r[verify cfg.test]
+async def test_validate_input_without_auth(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY call to validate_input without credentials, the function MUST NOT call username_pw_set."""
+    mock_client = MagicMock()
+    with patch(
+        "homeassistant.components.openwb.config_flow.mqtt.Client",
+        return_value=mock_client,
+    ):
+        result = await validate_input(
+            hass,
+            {CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+        )
+
+    mock_client.username_pw_set.assert_not_called()
+    mock_client.connect.assert_called_once_with("192.168.1.100", 1883)
+    mock_client.disconnect.assert_called_once()
+    assert result["title"] == "OpenWB (192.168.1.100)"
+
+
+# r[verify cfg.test]
+async def test_validate_input_connection_refused(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY call to validate_input where the broker refuses the connection, the function MUST raise CannotConnect."""
+    mock_client = MagicMock()
+    mock_client.connect.side_effect = ConnectionRefusedError
+    with (
+        patch(
+            "homeassistant.components.openwb.config_flow.mqtt.Client",
+            return_value=mock_client,
+        ),
+        pytest.raises(CannotConnect),
+    ):
+        await validate_input(
+            hass,
+            {CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+        )
+
+
+# r[verify cfg.options] r[verify ent.id-persist]
+@pytest.mark.parametrize(
+    "ignore_missing_translations",
+    [
+        [
+            "component.openwb.options.step.init.data.",
+            "component.openwb.options.step.init.data_description.",
+        ],
+    ],
+)
+async def test_options_flow_soc_and_unknown_type(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY options flow initiated with battery and unknown-type components, the form MUST include selector fields for all discovered data points including soc types."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+        unique_id="192.168.1.100",
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+    entry.runtime_data = hub
+
+    bat_component = ForwardedComponent(
+        component_id="1",
+        stable_id="bat-123",
+        name="Home Battery",
+        component_type="bat",
+        data_points={
+            "openWB/set/bat/1/get/power": None,
+            "openWB/set/bat/1/get/soc": None,
+            "openWB/set/bat/1/get/imported": None,
+            "openWB/set/bat/1/get/exported": None,
+        },
+    )
+    hub._components["bat_1"] = bat_component
+
+    unknown_component = ForwardedComponent(
+        component_id="2",
+        stable_id="unknown-456",
+        name="Mystery Device",
+        component_type="pv",
+        data_points={
+            "openWB/set/pv/2/get/temperature": None,
+        },
+    )
+    hub._components["pv_2"] = unknown_component
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+
+    user_input = {
+        "bat_1::openWB/set/bat/1/get/power": "sensor.bat_power",
+        "bat_1::openWB/set/bat/1/get/soc": "sensor.bat_soc",
+        "bat_1::openWB/set/bat/1/get/imported": "sensor.bat_imported",
+        "bat_1::openWB/set/bat/1/get/exported": "sensor.bat_exported",
+        "pv_2::openWB/set/pv/2/get/temperature": "sensor.temp",
+    }
+    result2 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input
+    )
+    assert result2["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options["bat_1::openWB/set/bat/1/get/soc"] == "sensor.bat_soc"
+    assert entry.options["pv_2::openWB/set/pv/2/get/temperature"] == "sensor.temp"
 
 
 # r[verify cfg.unique] r[verify qs.unique-config-entry]
@@ -250,6 +452,15 @@ async def test_reauth_flow(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> 
 
 
 # r[verify cfg.options] r[verify ent.id-persist]
+@pytest.mark.parametrize(
+    "ignore_missing_translations",
+    [
+        [
+            "component.openwb.options.step.init.data.",
+            "component.openwb.options.step.init.data_description.",
+        ],
+    ],
+)
 async def test_options_flow_stores_entity_mappings(
     hass: HomeAssistant,
 ) -> None:
@@ -290,11 +501,15 @@ async def test_options_flow_stores_entity_mappings(
     assert result2["type"] is FlowResultType.CREATE_ENTRY
 
     assert entry.options["pv_1::openWB/set/pv/1/get/power"] == "sensor.solar_power"
-    assert entry.options["pv_1::openWB/set/pv/1/get/exported"] == "sensor.solar_exported"
+    assert (
+        entry.options["pv_1::openWB/set/pv/1/get/exported"] == "sensor.solar_exported"
+    )
 
     hub._apply_mapping_from_options(component)
     assert component.data_points["openWB/set/pv/1/get/power"] == "sensor.solar_power"
-    assert component.data_points["openWB/set/pv/1/get/exported"] == "sensor.solar_exported"
+    assert (
+        component.data_points["openWB/set/pv/1/get/exported"] == "sensor.solar_exported"
+    )
 
 
 # r[verify cfg.options]

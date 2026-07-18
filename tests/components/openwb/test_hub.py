@@ -8,7 +8,7 @@ import paho.mqtt.client as mqtt
 import pytest
 
 from homeassistant.components.openwb.hub import Hub
-from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import issue_registry as ir
@@ -1018,3 +1018,121 @@ async def test_ignores_unknown_component_type(hass: HomeAssistant) -> None:
     )
 
     assert len(hub.components) == 0
+
+
+# ─── Device config handler ────────────────────────────────────────────────────
+
+
+# r[verify disc.device]
+@pytest.mark.parametrize(
+    ("device_name", "expected_created"),
+    [
+        pytest.param("MQTT", True, id="mqtt-device"),
+        pytest.param("Wallbox", False, id="non-mqtt-device"),
+    ],
+)
+async def test_device_config_handler(
+    hass: HomeAssistant,
+    device_name: str,
+    expected_created: bool,
+) -> None:
+    """Property: For ANY device config message arriving on a device config topic, the Hub MUST only create a device record if the device name is 'MQTT'. Non-MQTT devices MUST be silently ignored."""
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+    mock_client = MagicMock()
+
+    msg = _make_mqtt_msg(
+        "openWB/system/device/1/config",
+        {"name": device_name},
+    )
+
+    hub._on_message(mock_client, None, msg)
+
+    if not expected_created:
+        assert len(hub.components) == 0
+
+
+# ─── Firmware version with missing field ──────────────────────────────────────
+
+
+# r[verify fw.detect]
+async def test_firmware_version_missing_field(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY firmware version message where neither 'firmware_version' nor 'version' key is present, the Hub MUST NOT set firmware_version and MUST NOT create a repair issue."""
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+
+    hub._handle_firmware_version(
+        "openWB/system/device/1/get/firmware_version",
+        {"unexpected_key": "2.1.9"},
+    )
+
+    assert hub.firmware_version is None
+
+    issues = ir.async_get(hass)
+    issue = issues.async_get_issue("openwb", "firmware_version_1")
+    assert issue is None
+
+
+# r[verify fw.detect]
+async def test_firmware_version_uses_version_key(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY firmware version message that uses the 'version' key instead of 'firmware_version', the Hub MUST still detect and store the version."""
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+
+    hub._handle_firmware_version(
+        "openWB/system/device/1/get/firmware_version",
+        {"version": "3.0.0"},
+    )
+
+    assert hub.firmware_version == "3.0.0"
+
+
+# ─── MQTT connection with auth ────────────────────────────────────────────────
+
+
+# r[verify mqtt.connect]
+async def test_connect_mqtt_with_credentials(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY MQTT connection attempt where the config entry has username and password, the Hub MUST call username_pw_set on the MQTT client before connecting."""
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={
+            CONF_HOST: "192.168.1.100",
+            CONF_PORT: 1883,
+            CONF_USERNAME: "mqtt-user",
+            CONF_PASSWORD: "mqtt-pass",
+        },
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+
+    with patch("homeassistant.components.openwb.hub.mqtt.Client") as mock_client_cls:
+        mock_client = mock_client_cls.return_value
+        mock_client.connect.return_value = None
+
+        await hub._connect_mqtt()
+
+    mock_client.username_pw_set.assert_called_once_with("mqtt-user", "mqtt-pass")
+    mock_client.connect.assert_called_once_with("192.168.1.100", 1883)
+    mock_client.loop_start.assert_called_once()

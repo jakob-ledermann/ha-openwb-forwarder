@@ -49,9 +49,7 @@ def _setup_hub_with_mapped_entity(
     return hub
 
 
-def _wire_event_listener(
-    hass: HomeAssistant, hub: Hub
-) -> None:
+def _wire_event_listener(hass: HomeAssistant, hub: Hub) -> None:
     """Wire the state change event listener, mirroring __init__.py logic."""
 
     @callback
@@ -82,9 +80,7 @@ def _make_reason_code(success: bool = True) -> MagicMock:
     ("component_type", "component_id", "topic_suffix", "entity_id", "new_state"),
     [
         pytest.param("pv", "1", "power", "sensor.solar_power", "1500", id="pv-power"),
-        pytest.param(
-            "bat", "3", "soc", "sensor.battery_soc", "85", id="bat-soc"
-        ),
+        pytest.param("bat", "3", "soc", "sensor.battery_soc", "85", id="bat-soc"),
         pytest.param(
             "vehicle", "1", "soc", "sensor.ev_battery", "42", id="vehicle-soc"
         ),
@@ -106,9 +102,7 @@ async def test_mapped_entity_state_change_forwards_to_mqtt(
 
     hass.states.async_set(entity_id, new_state)
 
-    expected_topic = (
-        f"openWB/set/{component_type}/{component_id}/get/{topic_suffix}"
-    )
+    expected_topic = f"openWB/set/{component_type}/{component_id}/get/{topic_suffix}"
     hub._client.publish.assert_called_once_with(
         expected_topic, new_state, qos=1, retain=True
     )
@@ -150,9 +144,7 @@ async def test_publish_receives_new_state_not_old(
     hass: HomeAssistant,
 ) -> None:
     """Property: publish_state MUST receive the new state value, never the old state value, when a tracked entity changes state."""
-    hub = _setup_hub_with_mapped_entity(
-        hass, "pv", "1", "power", "sensor.solar_power"
-    )
+    hub = _setup_hub_with_mapped_entity(hass, "pv", "1", "power", "sensor.solar_power")
     _wire_event_listener(hass, hub)
 
     hass.states.async_set("sensor.solar_power", "1000")
@@ -174,9 +166,7 @@ async def test_entity_removal_event_does_not_publish(
     hass: HomeAssistant,
 ) -> None:
     """Property: When an entity is removed (new_state is None), the state change event MUST NOT trigger publish_state."""
-    hub = _setup_hub_with_mapped_entity(
-        hass, "pv", "1", "power", "sensor.solar_power"
-    )
+    hub = _setup_hub_with_mapped_entity(hass, "pv", "1", "power", "sensor.solar_power")
     _wire_event_listener(hass, hub)
 
     hass.states.async_set("sensor.solar_power", "1000")
