@@ -15,7 +15,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later
 
-from .const import DOMAIN
+from .const import DOMAIN, KNOWN_COMPATIBLE_FIRMWARE
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -244,6 +244,21 @@ class Hub:
 
         self.firmware_version = str(version)
         _LOGGER.info("OpenWB2 firmware version: %s (device %s)", version, device_id)
+
+        # r[fw.warn] Create repair issue if firmware not in known-compatible list
+        if str(version) not in KNOWN_COMPATIBLE_FIRMWARE:
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                f"firmware_{device_id}",
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="firmware_incompatible",
+                translation_placeholders={
+                    "version": str(version),
+                    "device_id": device_id,
+                },
+            )
 
     @callback
     def _check_removed_components_callback(self, _now: object) -> None:

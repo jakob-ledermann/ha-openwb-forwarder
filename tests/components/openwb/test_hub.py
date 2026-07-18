@@ -386,6 +386,58 @@ async def test_firmware_version_detection(
     assert hub.firmware_version == "2.1.9"
 
 
+# r[verify fw.warn]
+async def test_firmware_incompatible_creates_repair_issue(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY firmware version message where the detected version is NOT in the known-compatible list, the Hub MUST create a repair issue."""
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+
+    hub._handle_firmware_version(
+        "openWB/system/device/1/get/firmware_version",
+        {"firmware_version": "1.0.0"},
+    )
+
+    assert hub.firmware_version == "1.0.0"
+
+    issues = ir.async_get(hass)
+    issue = issues.async_get_issue("openwb", "firmware_1")
+    assert issue is not None
+    assert issue.severity == ir.IssueSeverity.WARNING
+    assert issue.translation_key == "firmware_incompatible"
+
+
+# r[verify fw.warn]
+async def test_firmware_compatible_no_repair_issue(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY firmware version message where the detected version IS in the known-compatible list, the Hub MUST NOT create a repair issue."""
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+
+    hub._handle_firmware_version(
+        "openWB/system/device/1/get/firmware_version",
+        {"firmware_version": "2.3.2"},
+    )
+
+    assert hub.firmware_version == "2.3.2"
+
+    issues = ir.async_get(hass)
+    issue = issues.async_get_issue("openwb", "firmware_1")
+    assert issue is None
+
+
 # ─── Merge group: New component notification ──────────────────────────────────
 
 
@@ -1071,7 +1123,7 @@ async def test_firmware_version_missing_field(
     assert hub.firmware_version is None
 
     issues = ir.async_get(hass)
-    issue = issues.async_get_issue("openwb", "firmware_version_1")
+    issue = issues.async_get_issue("openwb", "firmware_1")
     assert issue is None
 
 

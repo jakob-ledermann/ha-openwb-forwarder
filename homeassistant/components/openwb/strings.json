@@ -70,6 +70,10 @@
       "description": "The component {component} has been removed from MQTT discovery. Please remove the associated mapping from the integration options.",
       "title": "Component removed"
     },
+    "firmware_incompatible": {
+      "description": "Your OpenWB2 wallbox (device {device_id}) is running firmware version {version}. This version is not in the known-compatible list. Please check the documentation for supported firmware versions.",
+      "title": "Firmware version {version} not compatible"
+    },
     "firmware_version_detected": {
       "description": "Your OpenWB2 wallbox (device {device_id}) is running firmware version {version}. This version may not be fully compatible with the integration. Please check the documentation for supported firmware versions.",
       "title": "OpenWB2 firmware version {version} detected"
