@@ -14,7 +14,7 @@ from homeassistant.const import PERCENTAGE, UnitOfEnergy, UnitOfPower
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import (
     EventStateChangedData,
     async_track_state_change_event,
@@ -31,6 +31,16 @@ class OpenWBSensorEntityDescription(SensorEntityDescription):
     value_fn: Callable[[str], float | None]
 
 
+def _parse_numeric_state(state: str) -> float | None:
+    """Parse a numeric state, returning None for non-numeric values."""
+    if state in ("unavailable", "unknown", "none"):
+        return None
+    try:
+        return float(state)
+    except ValueError, TypeError:
+        return None
+
+
 # r[sen.pv] r[sen.unit]
 PV_SENSOR_DESCRIPTIONS: tuple[OpenWBSensorEntityDescription, ...] = (
     OpenWBSensorEntityDescription(
@@ -39,9 +49,7 @@ PV_SENSOR_DESCRIPTIONS: tuple[OpenWBSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.POWER,
         native_unit_of_measurement=UnitOfPower.WATT,
         state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda state: (
-            float(state) if state not in ("unavailable", "unknown") else None
-        ),
+        value_fn=_parse_numeric_state,
     ),
     OpenWBSensorEntityDescription(
         key="exported",
@@ -49,9 +57,7 @@ PV_SENSOR_DESCRIPTIONS: tuple[OpenWBSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        value_fn=lambda state: (
-            float(state) if state not in ("unavailable", "unknown") else None
-        ),
+        value_fn=_parse_numeric_state,
     ),
 )
 
@@ -63,9 +69,7 @@ BAT_SENSOR_DESCRIPTIONS: tuple[OpenWBSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.POWER,
         native_unit_of_measurement=UnitOfPower.WATT,
         state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda state: (
-            float(state) if state not in ("unavailable", "unknown") else None
-        ),
+        value_fn=_parse_numeric_state,
     ),
     OpenWBSensorEntityDescription(
         key="soc",
@@ -73,9 +77,7 @@ BAT_SENSOR_DESCRIPTIONS: tuple[OpenWBSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.BATTERY,
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda state: (
-            float(state) if state not in ("unavailable", "unknown") else None
-        ),
+        value_fn=_parse_numeric_state,
     ),
     OpenWBSensorEntityDescription(
         key="imported",
@@ -83,9 +85,7 @@ BAT_SENSOR_DESCRIPTIONS: tuple[OpenWBSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        value_fn=lambda state: (
-            float(state) if state not in ("unavailable", "unknown") else None
-        ),
+        value_fn=_parse_numeric_state,
     ),
     OpenWBSensorEntityDescription(
         key="exported",
@@ -93,9 +93,7 @@ BAT_SENSOR_DESCRIPTIONS: tuple[OpenWBSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        value_fn=lambda state: (
-            float(state) if state not in ("unavailable", "unknown") else None
-        ),
+        value_fn=_parse_numeric_state,
     ),
 )
 
@@ -107,9 +105,7 @@ VEHICLE_SENSOR_DESCRIPTIONS: tuple[OpenWBSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.BATTERY,
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda state: (
-            float(state) if state not in ("unavailable", "unknown") else None
-        ),
+        value_fn=_parse_numeric_state,
     ),
 )
 
@@ -124,7 +120,7 @@ SENSOR_DESCRIPTIONS_BY_TYPE: dict[str, tuple[OpenWBSensorEntityDescription, ...]
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: OpenWBConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up OpenWB sensor entities from a config entry."""
     hub = entry.runtime_data
@@ -193,7 +189,9 @@ class OpenWBSensor(SensorEntity):
         self.entity_description = description
 
         # r[sen.unique] r[qs.entity-unique-id] r[ent.id-source]
-        self._attr_unique_id = f"openwb_{component.stable_id}_{description.key}"
+        self._attr_unique_id = (
+            f"{component.component_type}_{component.stable_id}_{description.key}"
+        )
         self._attr_translation_placeholders = {
             "name": component.name,
         }

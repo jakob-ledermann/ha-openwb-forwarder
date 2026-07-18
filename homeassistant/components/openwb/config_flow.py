@@ -1,5 +1,6 @@
 """Config flow for the openwb integration."""
 
+from collections.abc import Mapping
 import logging
 from typing import Any, override
 
@@ -85,7 +86,10 @@ class OpenWBConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = "unknown"
             else:
                 # r[cfg.unique] r[qs.unique-config-entry]
-                await self.async_set_unique_id(user_input[CONF_HOST])
+                # The MQTT broker address is the only stable identifier for this integration
+                await self.async_set_unique_id(  # pylint: disable=home-assistant-unique-id-ip-based
+                    user_input[CONF_HOST]
+                )
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(title=info["title"], data=user_input)
 
@@ -94,7 +98,9 @@ class OpenWBConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     # r[err.reauth] r[qs.reauthentication-flow]
-    async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
         """Handle re-authentication flow."""
         return await self.async_step_reauth_confirm()
 
@@ -167,8 +173,13 @@ class OpenWBOptionsFlow(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Manage the options."""
-        hub = self._config_entry.runtime_data
+        hub = self.config_entry.runtime_data
         if user_input is not None:
+            # Apply mappings to the in-memory hub immediately
+            for comp_key, component in hub.components.items():
+                for topic in component.data_points:
+                    data_point_key = f"{comp_key}::{topic}"
+                    component.data_points[topic] = user_input.get(data_point_key)
             # r[ent.id-persist]
             return self.async_create_entry(title="", data=user_input)
 
@@ -207,7 +218,3 @@ class OpenWBOptionsFlow(OptionsFlow):
 
 class CannotConnect(HomeAssistantError):
     """Error to indicate we cannot connect."""
-
-
-class InvalidAuth(HomeAssistantError):
-    """Error to indicate there is invalid auth."""

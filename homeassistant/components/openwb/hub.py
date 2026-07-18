@@ -13,6 +13,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.event import async_call_later
 
 from .const import DOMAIN
 
@@ -87,6 +88,7 @@ class Hub:
         self._unsubscribers: list[Callable] = []
         self._known_components: set[str] = set()
         self.firmware_version: str | None = None
+        self._discovery_seen: bool = False
 
     @property
     def components(self) -> dict[str, ForwardedComponent]:
@@ -165,6 +167,7 @@ class Hub:
             return
 
         _LOGGER.info("Connected to MQTT broker at %s", self._host)
+        self._discovery_seen = False
 
         # r[disc.device]
         client.subscribe("openWB/system/device/+/config")
@@ -174,6 +177,9 @@ class Hub:
         client.subscribe("openWB/vehicle/+/soc_module/config")
         # r[fw.detect]
         client.subscribe("openWB/system/device/+/get/firmware_version")
+
+        # Schedule removed-component check after discovery window
+        async_call_later(self.hass, 30, self._check_removed_components_callback)
 
     # r[mqtt.reconnect]
     @callback
@@ -197,6 +203,7 @@ class Hub:
     ) -> None:
         """Route incoming MQTT messages to the appropriate handler."""
         topic = msg.topic
+        self._discovery_seen = True
 
         try:
             payload = json.loads(msg.payload)
@@ -238,19 +245,12 @@ class Hub:
         self.firmware_version = str(version)
         _LOGGER.info("OpenWB2 firmware version: %s (device %s)", version, device_id)
 
-        # r[fw.warn]
-        ir.async_create_issue(
-            self.hass,
-            DOMAIN,
-            f"firmware_version_{device_id}",
-            is_fixable=False,
-            severity=ir.IssueSeverity.WARNING,
-            translation_key="firmware_version_detected",
-            translation_placeholders={
-                "version": str(version),
-                "device_id": device_id,
-            },
-        )
+    @callback
+    def _check_removed_components_callback(self, _now: object) -> None:
+        """Check for removed components after discovery window."""
+        if not self._discovery_seen:
+            return
+        self.check_removed_components()
 
     # r[disc.pv] r[disc.bat]
     def _handle_component_config(self, topic: str, payload: dict) -> None:
