@@ -1,11 +1,8 @@
 """The openwb integration."""
 
-from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP, EVENT_STATE_CHANGED, Platform
 from homeassistant.core import Event, HomeAssistant, callback
-from homeassistant.helpers.event import (
-    EventStateChangedData,
-    async_track_state_change_event,
-)
+from homeassistant.helpers.event import EventStateChangedData
 
 from .hub import Hub, OpenWBConfigEntry
 
@@ -22,17 +19,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenWBConfigEntry) -> bo
 
     await hass.config_entries.async_forward_entry_setups(entry, _PLATFORMS)
 
-    tracked_entities: set[str] = set()
-
-    @callback
-    def _update_tracked_entities() -> None:
-        """Rebuild the set of tracked entity IDs from all components."""
-        tracked_entities.clear()
-        for component in hub_instance.components.values():
-            for entity_id in component.data_points.values():
-                if entity_id is not None:
-                    tracked_entities.add(entity_id)
-
     # r[fwd.event]
     @callback
     def _state_publisher(evt: Event[EventStateChangedData]) -> None:
@@ -42,12 +28,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenWBConfigEntry) -> bo
         if new_state is None:
             return
         # r[fwd.filter]
-        if entity_id not in tracked_entities:
-            return
-        hub_instance.publish_state(entity_id, new_state.state)
+        for component in hub_instance.components.values():
+            if entity_id in component.data_points.values():
+                hub_instance.publish_state(entity_id, new_state.state)
+                return
 
-    unsub_listener = async_track_state_change_event(
-        hass, tracked_entities, _state_publisher
+    unsub_listener = hass.bus.async_listen(
+        EVENT_STATE_CHANGED, _state_publisher
     )
 
     @callback
