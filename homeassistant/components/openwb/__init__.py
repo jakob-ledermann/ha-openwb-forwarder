@@ -33,9 +33,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenWBConfigEntry) -> bo
                 hub_instance.publish_state(entity_id, new_state.state)
                 return
 
-    unsub_listener = hass.bus.async_listen(
-        EVENT_STATE_CHANGED, _state_publisher
-    )
+    unsub_listener = hass.bus.async_listen(EVENT_STATE_CHANGED, _state_publisher)
 
     @callback
     def _ha_stopping(_: Event) -> None:

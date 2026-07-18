@@ -167,7 +167,9 @@ async def async_setup_entry(
     async_add_entities(entities)
 
     entry.async_on_unload(
-        async_dispatcher_connect(hass, SIGNAL_COMPONENT_DISCOVERED, _create_entities_for_component)
+        async_dispatcher_connect(
+            hass, SIGNAL_COMPONENT_DISCOVERED, _create_entities_for_component
+        )
     )
 
 
