@@ -248,6 +248,86 @@ async def test_reauth_flow(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> 
     assert entry.data[CONF_PASSWORD] == "new-password"
 
 
+# r[verify cfg.options] r[verify ent.id-persist]
+async def test_options_flow_stores_entity_mappings(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY options flow submission where the user maps
+    
+    entity IDs to data points, the resulting config_entry.options MUST
+    contain the mapping keyed by 'comp_key::topic', and the hub MUST
+    be able to read back the mapping.
+    """
+    from homeassistant.components.openwb.hub import ForwardedComponent, Hub
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+        unique_id="192.168.1.100",
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+    entry.runtime_data = hub
+
+    component = ForwardedComponent(
+        component_id="1",
+        stable_id="inv-123",
+        name="Solar Inverter",
+        component_type="pv",
+        data_points={
+            "openWB/set/pv/1/get/power": None,
+            "openWB/set/pv/1/get/exported": None,
+        },
+    )
+    hub._components["pv_1"] = component
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "init"
+
+    user_input = {
+        "pv_1::openWB/set/pv/1/get/power": "sensor.solar_power",
+        "pv_1::openWB/set/pv/1/get/exported": "sensor.solar_exported",
+    }
+    result2 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input
+    )
+    assert result2["type"] is FlowResultType.CREATE_ENTRY
+
+    assert entry.options["pv_1::openWB/set/pv/1/get/power"] == "sensor.solar_power"
+    assert entry.options["pv_1::openWB/set/pv/1/get/exported"] == "sensor.solar_exported"
+
+    hub._apply_mapping_from_options(component)
+    assert component.data_points["openWB/set/pv/1/get/power"] == "sensor.solar_power"
+    assert component.data_points["openWB/set/pv/1/get/exported"] == "sensor.solar_exported"
+
+
+# r[verify cfg.options]
+async def test_options_flow_aborts_when_no_components(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY options flow initiated when no components are
+    
+    discovered, the flow MUST abort with reason 'no_components'.
+    """
+    from homeassistant.components.openwb.hub import Hub
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+        unique_id="192.168.1.100",
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+    entry.runtime_data = hub
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "no_components"
+
+
 # r[verify err.reauth] r[verify qs.reauthentication-flow]
 async def test_reauth_flow_cannot_connect(
     hass: HomeAssistant, mock_setup_entry: AsyncMock
