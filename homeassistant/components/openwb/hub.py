@@ -12,10 +12,13 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
+
+SIGNAL_COMPONENT_DISCOVERED = f"{DOMAIN}-component-discovered"
 
 type OpenWBConfigEntry = ConfigEntry[Hub]
 
@@ -328,6 +331,12 @@ class Hub:
             self._known_components.add(comp_key)
             # r[ent.dynamic] r[disc.notify]
             self._notify_new_component(comp_key, component)
+            self.hass.loop.call_soon_threadsafe(
+                async_dispatcher_send,
+                self.hass,
+                SIGNAL_COMPONENT_DISCOVERED,
+                comp_key,
+            )
 
     # r[disc.vehicle.soc]
     def _handle_vehicle_config(self, topic: str, payload: dict) -> None:
@@ -377,6 +386,12 @@ class Hub:
             self._known_components.add(comp_key)
             # r[ent.dynamic] r[disc.notify]
             self._notify_new_component(comp_key, component)
+            self.hass.loop.call_soon_threadsafe(
+                async_dispatcher_send,
+                self.hass,
+                SIGNAL_COMPONENT_DISCOVERED,
+                comp_key,
+            )
 
     def _resolve_stable_id(self, comp_type: str, candidate: str, slot_id: str) -> str:
         """Resolve stable_id, handling collisions (r[ent.id-collision]).

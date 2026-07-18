@@ -13,6 +13,7 @@ from homeassistant.components.sensor import (
 from homeassistant.const import PERCENTAGE, UnitOfEnergy, UnitOfPower
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import (
     EventStateChangedData,
@@ -20,7 +21,7 @@ from homeassistant.helpers.event import (
 )
 
 from .const import DOMAIN
-from .hub import ForwardedComponent, Hub, OpenWBConfigEntry
+from .hub import SIGNAL_COMPONENT_DISCOVERED, ForwardedComponent, Hub, OpenWBConfigEntry
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -128,6 +129,26 @@ async def async_setup_entry(
     """Set up OpenWB sensor entities from a config entry."""
     hub = entry.runtime_data
 
+    def _create_entities_for_component(comp_key: str) -> None:
+        """Create sensor entities for a newly discovered component."""
+        component = hub.components.get(comp_key)
+        if component is None:
+            return
+        descriptions = SENSOR_DESCRIPTIONS_BY_TYPE.get(component.component_type, ())
+        topic_keys = {k.split("/")[-1] for k in component.data_points}
+        entities = [
+            OpenWBSensor(
+                hub=hub,
+                component_key=comp_key,
+                component=component,
+                description=description,
+            )
+            for description in descriptions
+            if description.key in topic_keys
+        ]
+        if entities:
+            async_add_entities(entities)
+
     entities: list[OpenWBSensor] = []
     for component_key, component in hub.components.items():
         descriptions = SENSOR_DESCRIPTIONS_BY_TYPE.get(component.component_type, ())
@@ -144,6 +165,10 @@ async def async_setup_entry(
         )
 
     async_add_entities(entities)
+
+    entry.async_on_unload(
+        async_dispatcher_connect(hass, SIGNAL_COMPONENT_DISCOVERED, _create_entities_for_component)
+    )
 
 
 # r[qs.has-entity-name]
