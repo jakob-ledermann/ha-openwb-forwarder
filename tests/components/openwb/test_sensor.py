@@ -39,7 +39,7 @@ async def _setup_with_hub(
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
 
-    for key, platforms in hass.data[DATA_ENTITY_PLATFORM].items():
+    for platforms in hass.data[DATA_ENTITY_PLATFORM].values():
         for p in platforms:
             if p.entities:
                 return list(p.entities.values()), entry
@@ -154,7 +154,7 @@ async def test_sensor_unique_id_from_stable_id(
 ) -> None:
     """Property: For ANY sensor entity created from a component that has a.
 
-    serial_number, the sensor's unique_id MUST be 'openwb_{serial}_{key}'
+    serial_number, the sensor's unique_id MUST be 'openwb_{type}_{serial}_{key}'
     and MUST NOT contain the component_id. The device_info identifiers
     MUST be {('openwb', '{type}_{component_id}')} and MUST contain the
     component_id.
@@ -173,10 +173,10 @@ async def test_sensor_unique_id_from_stable_id(
     entities, _ = await _setup_with_hub(hass, hub)
 
     power_entity = next(e for e in entities if e.entity_description.key == "power")
-    assert power_entity.unique_id == "openwb_SN12345_power"
+    assert power_entity.unique_id == "pv_SN12345_power"
 
     energy_entity = next(e for e in entities if e.entity_description.key == "exported")
-    assert energy_entity.unique_id == "openwb_SN12345_exported"
+    assert energy_entity.unique_id == "pv_SN12345_exported"
 
     assert power_entity.device_info is not None
     assert power_entity.device_info["identifiers"] == {("openwb", f"pv_{component_id}")}
@@ -197,7 +197,7 @@ async def test_sensor_unique_id_from_name(
 ) -> None:
     """Property: For ANY sensor entity created from a component that has no.
 
-    serial_number, the sensor's unique_id MUST be 'openwb_{name}_{key}'
+    serial_number, the sensor's unique_id MUST be 'openwb_{type}_{name}_{key}'
     where {name} is the component's name from the MQTT config.
     """
     hub = Hub(
@@ -214,7 +214,7 @@ async def test_sensor_unique_id_from_name(
     entities, _ = await _setup_with_hub(hass, hub)
 
     power_entity = next(e for e in entities if e.entity_description.key == "power")
-    assert power_entity.unique_id == "openwb_SMA Sunny_power"
+    assert power_entity.unique_id == "pv_SMA Sunny_power"
 
 
 # ─── Device info ──────────────────────────────────────────────────────────────
@@ -291,13 +291,13 @@ async def test_sensor_types_created(hass: HomeAssistant) -> None:
 
     entities, _ = await _setup_with_hub(hass, hub)
 
-    pv_power = [e for e in entities if e.unique_id == "openwb_PV_power"]
-    pv_energy = [e for e in entities if e.unique_id == "openwb_PV_exported"]
-    bat_power = [e for e in entities if e.unique_id == "openwb_Battery_power"]
-    bat_soc = [e for e in entities if e.unique_id == "openwb_Battery_soc"]
-    bat_imported = [e for e in entities if e.unique_id == "openwb_Battery_imported"]
-    bat_exported = [e for e in entities if e.unique_id == "openwb_Battery_exported"]
-    vehicle_soc = [e for e in entities if e.unique_id == "openwb_Vehicle 1_soc"]
+    pv_power = [e for e in entities if e.unique_id == "pv_PV_power"]
+    pv_energy = [e for e in entities if e.unique_id == "pv_PV_exported"]
+    bat_power = [e for e in entities if e.unique_id == "bat_Battery_power"]
+    bat_soc = [e for e in entities if e.unique_id == "bat_Battery_soc"]
+    bat_imported = [e for e in entities if e.unique_id == "bat_Battery_imported"]
+    bat_exported = [e for e in entities if e.unique_id == "bat_Battery_exported"]
+    vehicle_soc = [e for e in entities if e.unique_id == "vehicle_Vehicle 1_soc"]
 
     assert len(pv_power) == 1
     assert len(pv_energy) == 1

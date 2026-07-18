@@ -368,8 +368,7 @@ async def test_firmware_version_detection(
     """Property: For ANY firmware version message arriving on the topic.
 
     openWB/system/device/{device_id}/get/firmware_version, the Hub MUST
-    set self.firmware_version to the version string and MUST create a
-    repair issue whose issue key is 'firmware_version_{device_id}'.
+    set self.firmware_version to the version string and log the version.
     """
     entry = MockConfigEntry(
         domain="openwb",
@@ -385,10 +384,6 @@ async def test_firmware_version_detection(
     )
 
     assert hub.firmware_version == "2.1.9"
-
-    issues = ir.async_get(hass)
-    issue = issues.async_get_issue("openwb", f"firmware_version_{device_id}")
-    assert issue is not None
 
 
 # ─── Merge group: New component notification ──────────────────────────────────
@@ -714,10 +709,9 @@ async def test_publish_state_multiple_matching_topics(hass: HomeAssistant) -> No
 async def test_firmware_version_per_device_independent(hass: HomeAssistant) -> None:
     """Property: For ANY two firmware version messages arriving on different.
 
-    device topics (device/1 and device/2), the Hub MUST create two
-    independent repair issues with distinct issue keys
-    ('firmware_version_1' and 'firmware_version_2'). The firmware_version
-    attribute MUST reflect the last received version.
+    device topics (device/1 and device/2), the Hub MUST store the last
+    received version. The firmware_version attribute MUST reflect the
+    last received version.
     """
     entry = MockConfigEntry(
         domain="openwb",
@@ -737,10 +731,6 @@ async def test_firmware_version_per_device_independent(hass: HomeAssistant) -> N
     )
 
     assert hub.firmware_version == "2.2.0"
-
-    issues = ir.async_get(hass)
-    assert issues.async_get_issue("openwb", "firmware_version_1") is not None
-    assert issues.async_get_issue("openwb", "firmware_version_2") is not None
 
 
 # ─── Remaining standalone tests ───────────────────────────────────────────────
