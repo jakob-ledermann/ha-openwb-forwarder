@@ -1,10 +1,34 @@
 # OpenWB Integration Design Specification
 
-## Summary
+## Overview
 
-The OpenWB integration enables Home Assistant to forward energy data — PV production, battery state, and vehicle charging status — to an OpenWB2 wallbox via MQTT. The wallbox uses this data to implement intelligent charge scheduling: it can prioritize solar self-consumption by charging the electric vehicle only when excess PV energy is available, and it can coordinate battery storage with vehicle charging to minimize grid import.
+The OpenWB integration helps Home Assistant users forward energy data — PV production, battery state, and vehicle charging status — to an OpenWB2 wallbox via MQTT. This enables the wallbox to implement intelligent charge scheduling: prioritizing solar self-consumption by charging the electric vehicle only when excess PV energy is available, and coordinating battery storage with vehicle charging to minimize grid import.
 
-The integration connects directly to the OpenWB2's built-in MQTT broker (r[mqtt.connect]), discovers PV inverters, batteries, and vehicles published by the wallbox's own firmware (r[disc.device], r[disc.component], r[disc.vehicle]), and then writes HA sensor entity states back to the corresponding OpenWB set-topics. This round-trip allows the wallbox to make charge decisions based on the latest energy data from Home Assistant — including data from sources the wallbox cannot see natively, such as grid meters, heat pumps, or third-party PV inverters.
+## Referenced Sources
+
+- [OpenWB2 MQTT API](https://wiki.openwb.de/doku.php?id=openwb%3Avc%3A2.2.0%3Aapi) — MQTT topic structure for discovery, forwarding, system config, and native component support.
+- [openWB core setdata.py](https://github.com/openWB/core/blob/master/packages/helpermodules/setdata.py) — Internal MQTT topic routing for PV, battery, vehicle, and component type detection.
+- [OpenWB2 simpleAPI](https://wiki.openwb.de/doku.php?id=openwb%3Avc%3A2.1.9%3Asimpleapi) — Built-in data sources and native component support (Modbus, HTTP).
+- [paho-mqtt documentation](https://eclipse.dev/paho/files/paho.mqtt.python/html/) — MQTT client library API, connection lifecycle, and threading model.
+- [HA Integration Setup](https://developers.home-assistant.io/docs/integration_setup_failures/) — Config entry lifecycle, ConfigEntryNotReady, and reauthentication flows.
+- [HA Entity Registry](https://developers.home-assistant.io/docs/entity_registry_index/) — Entity unique_id persistence, entity ID stability, and device grouping.
+- [HA Event Listeners](https://developers.home-assistant.io/docs/integration_listen_events/) — State change event handling and entity filtering.
+- [HA Repair Issues](https://developers.home-assistant.io/docs/core/platform/repairs/) — Issue creation, actionable repairs, and RepairsFlow.
+- [HA FAQ unique_id](https://www.home-assistant.io/faq/unique_id/) — Entity ID stability and customization persistence.
+- [openWB2mqtt](https://github.com/a529987659852/openwb2mqtt) — Community MQTT bridge for OpenWB2, firmware compatibility notes and issues.
+
+## Taxonomy
+
+| Term | Definition |
+|------|------------|
+| Wallbox | An OpenWB2 electric vehicle charging station with built-in MQTT broker and charge scheduling firmware. |
+| MQTT broker | The message broker embedded in the wallbox. The integration connects to this broker to receive discovery data and publish forwarded state. |
+| Component | A hardware or virtual entity managed by the wallbox: a PV inverter, battery, or charge controller. Discovered via MQTT config topics. |
+| Data point | A specific measurement or control topic on a component (e.g., power, SOC, imported energy). |
+| Entity mapping | The user-configured association between an HA sensor entity and a component data point, stored in `config_entry.options`. |
+| Stable identifier | A device-unique value (serial number, MAC, UUID) used as the base for HA entity unique_ids to preserve history across reconfigurations. |
+| Forwarding | The act of writing HA entity state values to the wallbox's MQTT set-topics so the wallbox can use them for charge decisions. |
+| Native support | A component that the wallbox can read directly via Modbus, HTTP, or other built-in protocols without needing HA to forward data. |
 
 ## Requirements
 
