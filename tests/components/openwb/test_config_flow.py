@@ -37,6 +37,7 @@ async def test_form(
     host: str,
 ) -> None:
     """Property: For ANY valid host value provided in the config flow user
+    
     step, if validate_input succeeds, the resulting config entry MUST
     have title 'OpenWB ({host})' and data containing the provided host,
     and exactly one setup call MUST have been made.
@@ -73,6 +74,7 @@ async def test_form_cannot_connect(
     hass: HomeAssistant, mock_setup_entry: AsyncMock
 ) -> None:
     """Property: For ANY config flow submission where validate_input raises
+    
     CannotConnect, the flow MUST return to the form step with an error
     dict containing {'base': 'cannot_connect'}, and MUST NOT create
     a config entry.
@@ -123,6 +125,7 @@ async def test_form_unique_id(
     existing_host: str,
 ) -> None:
     """Property: For ANY config flow submission where the provided host
+    
     matches the host of an already-configured entry, the flow MUST abort
     with reason 'already_configured' and MUST NOT create a new entry.
     """
@@ -170,6 +173,7 @@ async def test_form_optional_auth(
     user_input: dict,
 ) -> None:
     """Property: For ANY config flow submission where authentication fields
+    
     (username, password) are omitted or partially provided, the flow MUST
     NOT reject the submission. The resulting entry data MUST contain only
     the fields that were provided.
@@ -201,6 +205,7 @@ async def test_form_optional_auth(
 # r[verify err.reauth] r[verify qs.reauthentication-flow]
 async def test_reauth_flow(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> None:
     """Property: For ANY reauthentication flow initiated for a valid config
+    
     entry, the flow MUST present a form step, accept new credentials,
     validate them, update the entry's data, and abort with reason
     'reauth_successful'.
@@ -248,6 +253,7 @@ async def test_reauth_flow_cannot_connect(
     hass: HomeAssistant, mock_setup_entry: AsyncMock
 ) -> None:
     """Property: For ANY reauthentication flow where the new credentials fail
+    
     validation (CannotConnect), the flow MUST return to the form step
     with error {'base': 'cannot_connect'} and MUST NOT update the
     entry's data.

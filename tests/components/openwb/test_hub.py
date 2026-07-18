@@ -65,6 +65,7 @@ async def test_stable_id_derivation(
     expected_stable_id: str,
 ) -> None:
     """Property: For ANY component discovered via MQTT with a given type,
+    
     name, and optional serial number, the component's stable_id MUST be
     the serial number when present, and MUST be the component name when
     no serial number is provided.
@@ -121,6 +122,7 @@ async def test_stable_id_collision(
     slot_b: str,
 ) -> None:
     """Property: For ANY two components of the same type that share the
+    
     same name, the first component's stable_id MUST be the bare name,
     and the second component's stable_id MUST be the bare name with
     the second component's slot ID appended as a suffix.
@@ -154,6 +156,7 @@ async def test_on_connect_subscribes_to_all_required_topics(
     hass: HomeAssistant,
 ) -> None:
     """Property: For ANY successful MQTT connection established by the Hub,
+    
     the set of subscribed topics MUST be exactly: device config
     (openWB/system/device/+/config), component config
     (openWB/system/device/+/component/+/config), vehicle config
@@ -187,6 +190,7 @@ async def test_on_connect_does_not_subscribe_on_failure(
     hass: HomeAssistant,
 ) -> None:
     """Property: For ANY MQTT connection attempt where the reason code
+    
     indicates failure, the Hub MUST NOT subscribe to any topics.
     """
     entry = MockConfigEntry(
@@ -262,6 +266,7 @@ async def test_on_message_creates_component_with_correct_topics(
     expected_topics: set[str],
 ) -> None:
     """Property: For ANY MQTT message arriving on a recognized discovery
+    
     topic (component config or vehicle config), the Hub MUST create a
     ForwardedComponent whose component_key, component_type, and
     data_point topic set are fully determined by the message's topic
@@ -313,6 +318,7 @@ async def test_publish_state_publishes_to_matching_topic(
     state: str,
 ) -> None:
     """Property: For ANY entity_id that is mapped to a data point on a
+    
     component, calling publish_state with that entity_id and a new state
     value MUST result in exactly one MQTT publish call to the topic
     corresponding to that data point, with the new state as the payload,
@@ -360,6 +366,7 @@ async def test_firmware_version_detection(
     device_id: str,
 ) -> None:
     """Property: For ANY firmware version message arriving on the topic
+    
     openWB/system/device/{device_id}/get/firmware_version, the Hub MUST
     set self.firmware_version to the version string and MUST create a
     repair issue whose issue key is 'firmware_version_{device_id}'.
@@ -398,6 +405,7 @@ async def test_new_component_creates_repair_issue(
     component_id: str,
 ) -> None:
     """Property: For ANY component discovered via MQTT that has at least one
+    
     unconfigured data point, the Hub MUST create a repair issue with
     translation_key 'new_component_unconfigured' and issue_id
     'new_component_unconfigured'.
@@ -435,6 +443,7 @@ async def test_removed_component_creates_repair_issue(
     comp_key: str,
 ) -> None:
     """Property: For ANY component key that was previously in
+    
     hub._known_components but is no longer present in hub.components,
     calling check_removed_components MUST create a repair issue whose
     issue_id is 'component_removed_{comp_key}'.
@@ -477,6 +486,7 @@ async def test_no_repair_issue_when_component_configured(
     component_id: str,
 ) -> None:
     """Property: For ANY component that is fully configured (all data points
+    
     have non-None entity mappings in config_entry.options), the Hub MUST
     NOT create a 'new_component_unconfigured' repair issue for that
     component.
@@ -540,6 +550,7 @@ async def test_component_instances_are_independent(
     components: list[tuple[str, str, str, str]],
 ) -> None:
     """Property: For ANY set of discovered component instances — regardless
+    
     of whether they are of the same or different types — each instance MUST
     be stored independently. Configuring the entity mapping of one instance
     MUST NOT affect the data point mapping, stable ID, or configuration
@@ -627,6 +638,7 @@ async def test_component_instances_are_independent(
 # r[verify fwd.match]
 async def test_publish_state_ignores_unmapped_entity(hass: HomeAssistant) -> None:
     """Property: For ANY call to publish_state where the entity_id does not
+    
     match any mapped entity in any component's data_points, the Hub MUST
     NOT invoke client.publish. Zero MQTT publish calls MUST occur.
     """
@@ -657,6 +669,7 @@ async def test_publish_state_ignores_unmapped_entity(hass: HomeAssistant) -> Non
 # r[verify fwd.match]
 async def test_publish_state_multiple_matching_topics(hass: HomeAssistant) -> None:
     """Property: For ANY entity_id that is mapped to data points on more
+    
     than one component (e.g., both a PV power and a bat power topic),
     calling publish_state with that entity_id MUST result in an MQTT
     publish call for EACH matching topic.
@@ -700,6 +713,7 @@ async def test_publish_state_multiple_matching_topics(hass: HomeAssistant) -> No
 # r[verify fw.detect] r[verify fw.warn]
 async def test_firmware_version_per_device_independent(hass: HomeAssistant) -> None:
     """Property: For ANY two firmware version messages arriving on different
+    
     device topics (device/1 and device/2), the Hub MUST create two
     independent repair issues with distinct issue keys
     ('firmware_version_1' and 'firmware_version_2'). The firmware_version
@@ -737,6 +751,7 @@ async def test_on_message_routes_firmware_version(
     hass: HomeAssistant,
 ) -> None:
     """Property: For ANY MQTT message arriving on a firmware version topic,
+    
     the Hub MUST parse the firmware_version field from the payload and
     store it in self.firmware_version as a string.
     """
@@ -763,6 +778,7 @@ async def test_on_message_ignores_invalid_json(
     hass: HomeAssistant,
 ) -> None:
     """Property: For ANY MQTT message whose payload is not valid JSON,
+    
     the Hub MUST ignore the message and MUST NOT create any components,
     update any state, or raise any exception.
     """
@@ -788,6 +804,7 @@ async def test_on_message_ignores_unknown_topic(
     hass: HomeAssistant,
 ) -> None:
     """Property: For ANY MQTT message arriving on a topic that does not
+    
     match any recognized discovery pattern, the Hub MUST ignore the
     message and MUST NOT create any components or update any state.
     """
@@ -812,6 +829,7 @@ async def test_on_message_ignores_unknown_topic(
 
 async def test_ignores_non_mqtt_vehicle(hass: HomeAssistant) -> None:
     """Property: For ANY vehicle SOC module config message where the type
+    
     field is not 'mqtt', the Hub MUST ignore the message and MUST NOT
     create a vehicle component entry.
     """
@@ -834,6 +852,7 @@ async def test_ignores_non_mqtt_vehicle(hass: HomeAssistant) -> None:
 
 async def test_inverter_type_mapped_to_pv(hass: HomeAssistant) -> None:
     """Property: For ANY component config message where the type field is
+    
     'inverter', the Hub MUST create a component with component_type 'pv',
     mapping the inverter type to the PV type for topic construction.
     """
@@ -859,6 +878,7 @@ async def test_connect_failure_raises_config_entry_not_ready(
     hass: HomeAssistant,
 ) -> None:
     """Property: For ANY MQTT connection attempt where the underlying socket
+    
     raises an OSError, the Hub MUST raise ConfigEntryNotReady so that
     HA retries setup later.
     """
@@ -881,6 +901,7 @@ async def test_connect_failure_raises_config_entry_not_ready(
 # r[verify ent.id-persist]
 async def test_options_mapping_applied(hass: HomeAssistant) -> None:
     """Property: For ANY component discovered via MQTT whose component_key
+    
     and topic match entries in config_entry.options, the Hub MUST apply
     the persisted entity mapping to the component's data_points upon
     discovery.
@@ -911,6 +932,7 @@ async def test_options_mapping_applied(hass: HomeAssistant) -> None:
 
 async def test_publish_state_no_client(hass: HomeAssistant) -> None:
     """Property: For ANY call to publish_state when self._client is None
+    
     (MQTT not connected), the Hub MUST return immediately without
     raising any exception and MUST NOT attempt any MQTT publish.
     """
@@ -929,6 +951,7 @@ async def test_publish_state_no_client(hass: HomeAssistant) -> None:
 # r[verify mqtt.clean] r[verify ent.cleanup]
 async def test_unload_cleans_up(hass: HomeAssistant) -> None:
     """Property: For ANY call to async_unload after a successful MQTT
+    
     connection, the Hub MUST stop the MQTT network loop, disconnect
     from the broker, set self._client to None, and clear all
     unsubscriber callbacks.
@@ -955,6 +978,7 @@ async def test_unload_cleans_up(hass: HomeAssistant) -> None:
 # r[verify mqtt.reconnect]
 async def test_on_disconnect_logs_warning(hass: HomeAssistant) -> None:
     """Property: For ANY MQTT disconnection event, the Hub MUST log a
+    
     warning message containing the reason code so that users can
     diagnose connection issues from the HA logs.
     """
@@ -975,6 +999,7 @@ async def test_on_disconnect_logs_warning(hass: HomeAssistant) -> None:
 
 async def test_ignores_unknown_component_type(hass: HomeAssistant) -> None:
     """Property: For ANY component config message where the type field is
+    
     not one of 'pv', 'bat', or 'inverter', the Hub MUST ignore the
     message and MUST NOT create a component entry.
     """
