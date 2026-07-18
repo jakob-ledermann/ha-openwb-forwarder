@@ -9,13 +9,17 @@ Each test contains a formal property statement in its docstring.
 """
 
 import ast
+import json
 from pathlib import Path
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
 from homeassistant.components.openwb.hub import Hub
+from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
+
+from tests.common import MockConfigEntry
 
 SOURCE_DIR = (
     Path(__file__).resolve().parents[3] / "homeassistant" / "components" / "openwb"
@@ -35,16 +39,7 @@ def _read_source(name: str) -> str:
 
 # r[verify qs.runtime-data]
 async def test_runtime_data_is_hub_instance(hass: HomeAssistant) -> None:
-    """Property: For ANY config entry successfully set up by async_setup_entry,
-    
-    entry.runtime_data MUST be an instance of Hub.
-    """
-    from unittest.mock import patch
-
-    from homeassistant.const import CONF_HOST, CONF_PORT
-
-    from tests.common import MockConfigEntry
-
+    """Property: For ANY config entry successfully set up by async_setup_entry, entry.runtime_data MUST be an instance of Hub."""
     entry = MockConfigEntry(
         domain="openwb",
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
@@ -62,8 +57,8 @@ async def test_runtime_data_is_hub_instance(hass: HomeAssistant) -> None:
 
 # r[verify qual.logging]
 def test_no_print_statements_in_source() -> None:
-    """Property: For EVERY Python source file in the openwb integration
-    
+    """Property: For EVERY Python source file in the openwb integration.
+
     (hub.py, sensor.py, config_flow.py, __init__.py), the file MUST NOT
     contain any call to print().
     """
@@ -80,8 +75,8 @@ def test_no_print_statements_in_source() -> None:
 
 # r[verify qual.async]
 def test_mqtt_callbacks_are_non_blocking() -> None:
-    """Property: For EVERY MQTT callback method on the Hub class
-    
+    """Property: For EVERY MQTT callback method on the Hub class.
+
     (_on_connect, _on_disconnect, _on_message), the method MUST be
     decorated with @callback. The _connect_mqtt method MUST be
     declared as async def.
@@ -115,8 +110,8 @@ def test_mqtt_callbacks_are_non_blocking() -> None:
 
 # r[verify qual.test]
 def test_core_modules_have_tests() -> None:
-    """Property: For EACH core source module (hub.py, sensor.py,
-    
+    """Property: For EACH core source module (hub.py, sensor.py,.
+
     config_flow.py), a corresponding test file MUST exist under
     tests/components/openwb/ and MUST contain at least one
     function whose name starts with test_.
@@ -126,7 +121,7 @@ def test_core_modules_have_tests() -> None:
         "sensor.py": "test_sensor.py",
         "config_flow.py": "test_config_flow.py",
     }
-    for source_name, test_name in test_files.items():
+    for test_name in test_files.values():
         test_path = TEST_DIR / test_name
         assert test_path.exists(), f"{test_name} does not exist"
         source = test_path.read_text()
@@ -142,12 +137,7 @@ def test_core_modules_have_tests() -> None:
 
 # r[verify qs.common-modules]
 def test_logic_not_duplicated_across_files() -> None:
-    """Property: For EACH of the following classes, the class MUST be
-    
-    defined in exactly one source file: Hub in hub.py, OpenWBSensor
-    in sensor.py, OpenWBConfigFlow in config_flow.py. No file other
-    than its canonical location MAY define a class with the same name.
-    """
+    """Property: For EACH of the following classes, the class MUST be defined in exactly one source file: Hub in hub.py, OpenWBSensor in sensor.py, OpenWBConfigFlow in config_flow.py. No file other than its canonical location MAY define a class with the same name."""
     expected = {
         "Hub": "hub.py",
         "OpenWBSensor": "sensor.py",
@@ -157,9 +147,11 @@ def test_logic_not_duplicated_across_files() -> None:
         definitions = []
         for source_file in ["hub.py", "sensor.py", "config_flow.py", "__init__.py"]:
             tree = ast.parse(_read_source(source_file))
-            for node in ast.walk(tree):
-                if isinstance(node, ast.ClassDef) and node.name == class_name:
-                    definitions.append(source_file)
+            definitions.extend(
+                source_file
+                for node in ast.walk(tree)
+                if isinstance(node, ast.ClassDef) and node.name == class_name
+            )
         assert definitions == [canonical_file], (
             f"{class_name} defined in {definitions}, expected only [{canonical_file}]"
         )
@@ -167,13 +159,7 @@ def test_logic_not_duplicated_across_files() -> None:
 
 # r[verify qs.dependency-transparency]
 def test_manifest_declares_dependencies() -> None:
-    """Property: For EVERY external package imported by the openwb
-    
-    integration source files (paho-mqtt), the package MUST appear
-    in the requirements list of manifest.json.
-    """
-    import json
-
+    """Property: For EVERY external package imported by the openwb integration source files (paho-mqtt), the package MUST appear in the requirements list of manifest.json."""
     manifest_path = SOURCE_DIR / "manifest.json"
     manifest = json.loads(manifest_path.read_text())
     assert any(r.startswith("paho-mqtt") for r in manifest["requirements"]), (
@@ -183,8 +169,8 @@ def test_manifest_declares_dependencies() -> None:
 
 # r[verify qs.config-flow-test-coverage]
 def test_config_flow_has_all_step_tests() -> None:
-    """Property: For EACH config flow step defined in config_flow.py
-    
+    """Property: For EACH config flow step defined in config_flow.py.
+
     (user, reauth_confirm, options/init), the test file
     test_config_flow.py MUST contain at least one test function
     that exercises that step.
@@ -212,8 +198,8 @@ def test_config_flow_has_all_step_tests() -> None:
 # r[verify ent.remove]
 @pytest.mark.skip(reason="ent.remove: component removal not yet implemented")
 async def test_removed_component_removes_entities() -> None:
-    """Property: For ANY component key that was previously present in
-    
+    """Property: For ANY component key that was previously present in.
+
     hub.components but is subsequently removed, calling async_setup_entry
     with the updated hub MUST produce zero sensor entities whose
     component_key matches the removed key.
@@ -224,8 +210,8 @@ async def test_removed_component_removes_entities() -> None:
 # r[verify scope.mqtt-only]
 @pytest.mark.skip(reason="scope.mqtt-only: MQTT-only filtering not yet enforced")
 async def test_only_mqtt_entities_configurable() -> None:
-    """Property: For ANY key present in the options flow entity selector
-    
+    """Property: For ANY key present in the options flow entity selector.
+
     schema, the key MUST contain the substring '::openWB/set/', indicating
     it references an MQTT-forwarded component. No entity selector MAY
     reference a non-MQTT entity.
@@ -236,8 +222,8 @@ async def test_only_mqtt_entities_configurable() -> None:
 # r[verify scope.native-prefer]
 @pytest.mark.skip(reason="scope.native-prefer: native preference not yet documented")
 def test_native_component_preference_documented() -> None:
-    """Property: For ANY user-facing documentation produced by this
-    
+    """Property: For ANY user-facing documentation produced by this.
+
     integration (README, docs), the documentation MUST contain a
     statement recommending that users prefer the OpenWB2's built-in
     component support over this integration when native support exists.
@@ -248,8 +234,8 @@ def test_native_component_preference_documented() -> None:
 # r[verify fw.docs]
 @pytest.mark.skip(reason="fw.docs: firmware documentation not yet implemented")
 def test_documented_compatible_firmware() -> None:
-    """Property: For the integration's documentation (README or manifest),
-    
+    """Property: For the integration's documentation (README or manifest),.
+
     the documentation MUST contain at least one entry listing a
     known-compatible OpenWB2 firmware version.
     """
@@ -259,8 +245,8 @@ def test_documented_compatible_firmware() -> None:
 # r[verify fw.update]
 @pytest.mark.skip(reason="fw.update: firmware list not yet independently maintainable")
 def test_firmware_list_independently_maintainable() -> None:
-    """Property: For the list of known-compatible firmware versions,
-    
+    """Property: For the list of known-compatible firmware versions,.
+
     the list MUST NOT be hardcoded in any Python source file (.py).
     The list MUST be maintainable independently of integration code
     changes.
@@ -271,8 +257,8 @@ def test_firmware_list_independently_maintainable() -> None:
 # r[verify qs.log-when-unavailable]
 @pytest.mark.skip(reason="qs.log-when-unavailable: not yet implemented")
 def test_log_once_on_availability_transition() -> None:
-    """Property: When the MQTT connection transitions from connected to
-    
+    """Property: When the MQTT connection transitions from connected to.
+
     disconnected, the integration MUST invoke _LOGGER.warning exactly
     once for that transition, regardless of how many messages remain
     unprocessed.
@@ -283,8 +269,8 @@ def test_log_once_on_availability_transition() -> None:
 # r[verify qs.parallel-updates]
 @pytest.mark.skip(reason="qs.parallel-updates: not yet implemented")
 def test_parallel_updates_specified() -> None:
-    """Property: The sensor.py module MUST define a module-level constant
-    
+    """Property: The sensor.py module MUST define a module-level constant.
+
     PARALLEL_UPDATES with an integer value that controls the maximum
     number of concurrent update coroutines for the sensor platform.
     """
@@ -300,8 +286,8 @@ def test_parallel_updates_specified() -> None:
 # r[depends qs.brands]
 @pytest.mark.skip(reason="qs.brands: branding assets not yet available")
 def test_branding_assets_available() -> None:
-    """Property: For the integration's presentation in the HA UI,
-    
+    """Property: For the integration's presentation in the HA UI,.
+
     branding assets (icons, logos) MUST be available in the
     integration's assets directory.
 
@@ -314,8 +300,8 @@ def test_branding_assets_available() -> None:
 # r[depends qs.integration-owner]
 @pytest.mark.skip(reason="qs.integration-owner: not yet established")
 def test_active_integration_owner() -> None:
-    """Property: The integration MUST have an active owner who responds
-    
+    """Property: The integration MUST have an active owner who responds.
+
     to issues and reviews pull requests in a timely manner.
 
     Reason unverifiable: Owner activity is a social/process attribute;
@@ -327,8 +313,8 @@ def test_active_integration_owner() -> None:
 # r[depends qs.test-coverage]
 @pytest.mark.skip(reason="qs.test-coverage: 95% coverage not yet achieved")
 def test_above_95_percent_coverage() -> None:
-    """Property: The integration's test suite MUST achieve at least 95%
-    
+    """Property: The integration's test suite MUST achieve at least 95%.
+
     line coverage across all source files.
 
     Reason unverifiable: Coverage measurement requires running the
@@ -343,8 +329,8 @@ def test_above_95_percent_coverage() -> None:
     reason="qs.docs-high-level-description: documentation not yet written"
 )
 def test_docs_high_level_description() -> None:
-    """Property: The integration's documentation MUST include a high-level
-    
+    """Property: The integration's documentation MUST include a high-level.
+
     description explaining what the integration does and which problem
     it solves for the user.
 
@@ -359,8 +345,8 @@ def test_docs_high_level_description() -> None:
     reason="qs.docs-installation-instructions: documentation not yet written"
 )
 def test_docs_installation_instructions() -> None:
-    """Property: The integration's documentation MUST provide step-by-step
-    
+    """Property: The integration's documentation MUST provide step-by-step.
+
     installation instructions covering HACS installation, integration
     setup, and initial configuration.
 
@@ -373,8 +359,8 @@ def test_docs_installation_instructions() -> None:
 # r[depends qs.docs-removal-instructions]
 @pytest.mark.skip(reason="qs.docs-removal-instructions: documentation not yet written")
 def test_docs_removal_instructions() -> None:
-    """Property: The integration's documentation MUST provide instructions
-    
+    """Property: The integration's documentation MUST provide instructions.
+
     for cleanly removing the integration, including how to remove
     orphaned entities and configuration.
 
@@ -389,8 +375,8 @@ def test_docs_removal_instructions() -> None:
     reason="qs.docs-configuration-parameters: documentation not yet written"
 )
 def test_docs_configuration_parameters() -> None:
-    """Property: The integration's documentation MUST describe all
-    
+    """Property: The integration's documentation MUST describe all.
+
     configuration parameters collected by the config flow (host,
     port, username, password), including which are required vs
     optional and their default values.
@@ -406,8 +392,8 @@ def test_docs_configuration_parameters() -> None:
     reason="qs.docs-installation-parameters: documentation not yet written"
 )
 def test_docs_installation_parameters() -> None:
-    """Property: The integration's documentation MUST describe all
-    
+    """Property: The integration's documentation MUST describe all.
+
     installation parameters and prerequisites, including MQTT broker
     requirements and network configuration.
 

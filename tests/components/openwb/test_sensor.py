@@ -28,8 +28,8 @@ async def test_sensor_availability_depends_on_source(
     source_state: str | None,
     expected_available: bool,
 ) -> None:
-    """Property: For ANY sensor entity whose data point is mapped to an HA
-    
+    """Property: For ANY sensor entity whose data point is mapped to an HA.
+
     entity, the sensor's availability MUST be True if and only if the
     source entity exists, is not 'unavailable', and the mapping is
     non-None. If no mapping exists, availability MUST be False.
@@ -82,8 +82,8 @@ async def test_sensor_native_value_from_source(
     source_state: str | None,
     expected_value: float | None,
 ) -> None:
-    """Property: For ANY sensor entity, if a data point mapping exists and
-    
+    """Property: For ANY sensor entity, if a data point mapping exists and.
+
     the source entity has a numeric state, native_value MUST return that
     value as a float. If no mapping exists, native_value MUST return
     None.
@@ -132,8 +132,8 @@ async def test_sensor_unique_id_from_stable_id(
     hass: HomeAssistant,
     component_id: str,
 ) -> None:
-    """Property: For ANY sensor entity created from a component that has a
-    
+    """Property: For ANY sensor entity created from a component that has a.
+
     serial_number, the sensor's unique_id MUST be 'openwb_{serial}_{key}'
     and MUST NOT contain the component_id. The device_info identifiers
     MUST be {('openwb', '{type}_{component_id}')} and MUST contain the
@@ -180,8 +180,8 @@ async def test_sensor_unique_id_from_name(
     hass: HomeAssistant,
     component_id: str,
 ) -> None:
-    """Property: For ANY sensor entity created from a component that has no
-    
+    """Property: For ANY sensor entity created from a component that has no.
+
     serial_number, the sensor's unique_id MUST be 'openwb_{name}_{key}'
     where {name} is the component's name from the MQTT config.
     """
@@ -218,8 +218,8 @@ async def test_sensor_device_info(
     hass: HomeAssistant,
     component_id: str,
 ) -> None:
-    """Property: For ANY sensor entity, the device_info MUST contain
-    
+    """Property: For ANY sensor entity, the device_info MUST contain.
+
     identifiers {('openwb', '{type}_{component_id}')}, manufacturer
     'OpenWB', and a name that includes the component_id. The entity's
     has_entity_name attribute MUST be True.
@@ -255,8 +255,8 @@ async def test_sensor_device_info(
 # r[verify sen.pv] r[verify sen.bat] r[verify sen.vehicle]
 # r[verify sen.unit] r[verify sen.unique]
 async def test_sensor_types_created(hass: HomeAssistant) -> None:
-    """Property: For ANY combination of discovered components (one PV with
-    
+    """Property: For ANY combination of discovered components (one PV with.
+
     component_id '1', one battery with component_id '2', one vehicle
     with vehicle_id '1'), async_setup_entry MUST create exactly 7
     sensor entities: 2 for PV (power, exported), 4 for battery (power,
@@ -322,8 +322,8 @@ async def test_sensor_power_unit_watts(
     hass: HomeAssistant,
     component_type: str,
 ) -> None:
-    """Property: For ANY sensor entity with description key 'power' created
-    
+    """Property: For ANY sensor entity with description key 'power' created.
+
     from either a PV or battery component, the sensor's
     native_unit_of_measurement MUST be UnitOfPower.WATT.
     """

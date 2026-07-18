@@ -7,6 +7,7 @@ import pytest
 from homeassistant import config_entries
 from homeassistant.components.openwb.config_flow import CannotConnect
 from homeassistant.components.openwb.const import DOMAIN
+from homeassistant.components.openwb.hub import ForwardedComponent, Hub
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -36,8 +37,8 @@ async def test_form(
     mock_setup_entry: AsyncMock,
     host: str,
 ) -> None:
-    """Property: For ANY valid host value provided in the config flow user
-    
+    """Property: For ANY valid host value provided in the config flow user.
+
     step, if validate_input succeeds, the resulting config entry MUST
     have title 'OpenWB ({host})' and data containing the provided host,
     and exactly one setup call MUST have been made.
@@ -73,8 +74,8 @@ async def test_form(
 async def test_form_cannot_connect(
     hass: HomeAssistant, mock_setup_entry: AsyncMock
 ) -> None:
-    """Property: For ANY config flow submission where validate_input raises
-    
+    """Property: For ANY config flow submission where validate_input raises.
+
     CannotConnect, the flow MUST return to the form step with an error
     dict containing {'base': 'cannot_connect'}, and MUST NOT create
     a config entry.
@@ -124,8 +125,8 @@ async def test_form_unique_id(
     mock_setup_entry: AsyncMock,
     existing_host: str,
 ) -> None:
-    """Property: For ANY config flow submission where the provided host
-    
+    """Property: For ANY config flow submission where the provided host.
+
     matches the host of an already-configured entry, the flow MUST abort
     with reason 'already_configured' and MUST NOT create a new entry.
     """
@@ -172,8 +173,8 @@ async def test_form_optional_auth(
     mock_setup_entry: AsyncMock,
     user_input: dict,
 ) -> None:
-    """Property: For ANY config flow submission where authentication fields
-    
+    """Property: For ANY config flow submission where authentication fields.
+
     (username, password) are omitted or partially provided, the flow MUST
     NOT reject the submission. The resulting entry data MUST contain only
     the fields that were provided.
@@ -194,8 +195,8 @@ async def test_form_optional_auth(
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "OpenWB (192.168.1.100)"
-    for key in user_input:
-        assert result["data"][key] == user_input[key]
+    for key, value in user_input.items():
+        assert result["data"][key] == value
     assert CONF_USERNAME not in result["data"] or result["data"][
         CONF_USERNAME
     ] == user_input.get(CONF_USERNAME)
@@ -204,8 +205,8 @@ async def test_form_optional_auth(
 
 # r[verify err.reauth] r[verify qs.reauthentication-flow]
 async def test_reauth_flow(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> None:
-    """Property: For ANY reauthentication flow initiated for a valid config
-    
+    """Property: For ANY reauthentication flow initiated for a valid config.
+
     entry, the flow MUST present a form step, accept new credentials,
     validate them, update the entry's data, and abort with reason
     'reauth_successful'.
@@ -252,14 +253,7 @@ async def test_reauth_flow(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> 
 async def test_options_flow_stores_entity_mappings(
     hass: HomeAssistant,
 ) -> None:
-    """Property: For ANY options flow submission where the user maps
-    
-    entity IDs to data points, the resulting config_entry.options MUST
-    contain the mapping keyed by 'comp_key::topic', and the hub MUST
-    be able to read back the mapping.
-    """
-    from homeassistant.components.openwb.hub import ForwardedComponent, Hub
-
+    """Property: For ANY options flow submission where the user maps entity IDs to data points, the resulting config_entry.options MUST contain the mapping keyed by 'comp_key::topic', and the hub MUST be able to read back the mapping."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
@@ -307,12 +301,7 @@ async def test_options_flow_stores_entity_mappings(
 async def test_options_flow_aborts_when_no_components(
     hass: HomeAssistant,
 ) -> None:
-    """Property: For ANY options flow initiated when no components are
-    
-    discovered, the flow MUST abort with reason 'no_components'.
-    """
-    from homeassistant.components.openwb.hub import Hub
-
+    """Property: For ANY options flow initiated when no components are discovered, the flow MUST abort with reason 'no_components'."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
@@ -332,8 +321,8 @@ async def test_options_flow_aborts_when_no_components(
 async def test_reauth_flow_cannot_connect(
     hass: HomeAssistant, mock_setup_entry: AsyncMock
 ) -> None:
-    """Property: For ANY reauthentication flow where the new credentials fail
-    
+    """Property: For ANY reauthentication flow where the new credentials fail.
+
     validation (CannotConnect), the flow MUST return to the form step
     with error {'base': 'cannot_connect'} and MUST NOT update the
     entry's data.
