@@ -1,18 +1,18 @@
 rules:
   # Bronze
-  action-setup: exempt # No service actions in this integration
-  appropriate-polling: exempt # Push-based MQTT, no polling
+  action-setup: done
+  appropriate-polling: done
   brands: done
   common-modules: done
   config-flow-test-coverage: done
   config-flow: done
   dependency-transparency: done
-  docs-actions: exempt # No service actions
+  docs-actions: done
   docs-high-level-description: done
   docs-installation-instructions: done
   docs-removal-instructions: done
-  docs-triggers: exempt # No triggers
-  docs-conditions: exempt # No conditions
+  docs-triggers: done
+  docs-conditions: done
   entity-event-setup: done
   entity-unique-id: done
   has-entity-name: done
@@ -22,7 +22,7 @@ rules:
   unique-config-entry: done
 
   # Silver
-  action-exceptions: exempt # No service actions
+  action-exceptions: done
   config-entry-unloading: done
   docs-configuration-parameters: done
   docs-installation-parameters: done

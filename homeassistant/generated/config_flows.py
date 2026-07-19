@@ -562,6 +562,7 @@ FLOWS = {
         "opensky",
         "opentherm_gw",
         "openuv",
+        "openwb",
         "openweathermap",
         "opnsense",
         "opower",

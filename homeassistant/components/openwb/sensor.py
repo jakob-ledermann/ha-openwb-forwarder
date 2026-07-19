@@ -126,7 +126,7 @@ async def async_setup_entry(
     hub = entry.runtime_data
 
     def _create_entities_for_component(comp_key: str) -> None:
-        """Create sensor entities for a newly discovered component."""
+        """Dispatch to async entity creation."""
         component = hub.components.get(comp_key)
         if component is None:
             return
@@ -143,7 +143,7 @@ async def async_setup_entry(
             if description.key in topic_keys
         ]
         if entities:
-            async_add_entities(entities)
+            hass.loop.call_soon_threadsafe(async_add_entities, entities)
 
     entities: list[OpenWBSensor] = []
     for component_key, component in hub.components.items():
@@ -160,7 +160,8 @@ async def async_setup_entry(
             if description.key in topic_keys
         )
 
-    async_add_entities(entities)
+    if entities:
+        async_add_entities(entities)
 
     entry.async_on_unload(
         async_dispatcher_connect(

@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 import json
 import logging
 import re
+import threading
 
 import paho.mqtt.client as mqtt
 
@@ -98,6 +99,23 @@ class Hub:
     async def async_setup(self) -> None:
         """Set up the MQTT connection and subscribe to discovery topics."""
         await self._connect_mqtt()
+
+    def _schedule_on_event_loop(
+        self, fn: Callable, *args: object, **kwargs: object
+    ) -> None:
+        """Schedule a callback on the event loop, thread-safely.
+
+        Calls directly if already on the event loop thread (e.g. in tests),
+        otherwise uses call_soon_threadsafe (e.g. from paho-mqtt thread).
+        """
+        if threading.current_thread() is threading.main_thread():
+            fn(*args, **kwargs)
+        else:
+
+            def _call() -> None:
+                fn(*args, **kwargs)
+
+            self.hass.loop.call_soon_threadsafe(_call)
 
     # r[ent.id-persist]
     def _apply_mapping_from_options(self, component: ForwardedComponent) -> None:
@@ -247,7 +265,8 @@ class Hub:
 
         # r[fw.warn] Create repair issue if firmware not in known-compatible list
         if str(version) not in KNOWN_COMPATIBLE_FIRMWARE:
-            ir.async_create_issue(
+            self._schedule_on_event_loop(
+                ir.async_create_issue,
                 self.hass,
                 DOMAIN,
                 f"firmware_{device_id}",
@@ -345,8 +364,10 @@ class Hub:
         if is_new:
             self._known_components.add(comp_key)
             # r[ent.dynamic] r[disc.notify]
-            self._notify_new_component(comp_key, component)
-            self.hass.loop.call_soon_threadsafe(
+            self._schedule_on_event_loop(
+                self._notify_new_component, comp_key, component
+            )
+            self._schedule_on_event_loop(
                 async_dispatcher_send,
                 self.hass,
                 SIGNAL_COMPONENT_DISCOVERED,
@@ -400,8 +421,10 @@ class Hub:
         if is_new:
             self._known_components.add(comp_key)
             # r[ent.dynamic] r[disc.notify]
-            self._notify_new_component(comp_key, component)
-            self.hass.loop.call_soon_threadsafe(
+            self._schedule_on_event_loop(
+                self._notify_new_component, comp_key, component
+            )
+            self._schedule_on_event_loop(
                 async_dispatcher_send,
                 self.hass,
                 SIGNAL_COMPONENT_DISCOVERED,

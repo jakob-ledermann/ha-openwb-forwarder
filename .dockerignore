@@ -11,6 +11,7 @@ docs
 
 # Test related files
 tests
+!tests/components/openwb/e2e/ha-config
 
 # Other virtualization methods
 venv

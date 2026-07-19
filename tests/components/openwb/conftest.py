@@ -11,6 +11,8 @@ from tests.common import MockConfigEntry
 
 DOMAIN = "openwb"
 
+collect_ignore_glob = ["e2e/*"]
+
 
 @pytest.fixture
 def mock_setup_entry() -> Generator[AsyncMock]:

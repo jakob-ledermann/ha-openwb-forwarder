@@ -1338,6 +1338,8 @@ CLAUDE.md @home-assistant/core
 /tests/components/opentherm_gw/ @mvn23
 /homeassistant/components/openuv/ @bachya
 /tests/components/openuv/ @bachya
+/homeassistant/components/openwb/ @jakob-ledermann
+/tests/components/openwb/ @jakob-ledermann
 /homeassistant/components/openweathermap/ @fabaff @freekode @nzapponi @wittypluck
 /tests/components/openweathermap/ @fabaff @freekode @nzapponi @wittypluck
 /homeassistant/components/opnsense/ @HarlemSquirrel @Snuffy2
