@@ -468,7 +468,7 @@ class Hub:
             is_fixable=False,
             severity=ir.IssueSeverity.WARNING,
             translation_key="new_component_unconfigured",
-            learn_more_url="https://www.home-assistant.io/integrations/openwb",
+            learn_more_url=f"homeassistant://config/integrations/dashboard/{DOMAIN}/{self.entry.entry_id}",
             translation_placeholders={
                 "components": names,
             },
@@ -492,7 +492,7 @@ class Hub:
                     is_fixable=False,
                     severity=ir.IssueSeverity.WARNING,
                     translation_key="component_removed",
-                    learn_more_url="https://www.home-assistant.io/integrations/openwb",
+                    learn_more_url=f"homeassistant://config/integrations/dashboard/{DOMAIN}/{self.entry.entry_id}",
                     translation_placeholders={
                         "component": known_key,
                     },

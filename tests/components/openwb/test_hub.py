@@ -476,9 +476,10 @@ async def test_new_component_creates_repair_issue(
     assert issue is not None
     assert issue.translation_key == "new_component_unconfigured"
     assert issue.learn_more_url is not None
-    assert issue.learn_more_url.startswith(
-        "https://"
-    ) or issue.learn_more_url.startswith("homeassistant://")
+    assert (
+        issue.learn_more_url
+        == f"homeassistant://config/integrations/dashboard/openwb/{entry.entry_id}"
+    )
 
 
 # ─── Merge group: Removed component notification ──────────────────────────────
@@ -523,9 +524,10 @@ async def test_removed_component_creates_repair_issue(
     assert issue is not None
     assert issue.translation_key == "component_removed"
     assert issue.learn_more_url is not None
-    assert issue.learn_more_url.startswith(
-        "https://"
-    ) or issue.learn_more_url.startswith("homeassistant://")
+    assert (
+        issue.learn_more_url
+        == f"homeassistant://config/integrations/dashboard/openwb/{entry.entry_id}"
+    )
 
 
 # ─── Merge group: No issue when configured ────────────────────────────────────
