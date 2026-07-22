@@ -296,7 +296,7 @@ async def test_on_message_creates_component_with_correct_topics(
 # ─── Merge group: Publish state ───────────────────────────────────────────────
 
 
-# r[verify fwd.event] r[verify fwd.filter]
+# r[verify fwd.filter]
 @pytest.mark.parametrize(
     ("component_type", "component_id", "mapped_topic_suffix", "entity_id", "state"),
     [
@@ -442,7 +442,7 @@ async def test_firmware_compatible_no_repair_issue(
 
 
 # r[verify disc.notify] r[verify disc.notify-unconfigured]
-# r[verify disc.actionable] r[verify ent.dynamic]
+# r[verify disc.actionable]
 @pytest.mark.parametrize(
     "component_id",
     [pytest.param("1", id="id-1"), pytest.param("5", id="id-5")],
@@ -925,7 +925,7 @@ async def test_inverter_type_mapped_to_pv(hass: HomeAssistant) -> None:
     assert hub.components["pv_1"].component_type == "pv"
 
 
-# r[verify mqtt.connect] r[verify err.mqtt] r[verify err.timeout]
+# r[verify mqtt.connect] r[verify err.mqtt]
 async def test_connect_failure_raises_config_entry_not_ready(
     hass: HomeAssistant,
 ) -> None:
@@ -1027,7 +1027,6 @@ async def test_unload_cleans_up(hass: HomeAssistant) -> None:
     assert len(hub._unsubscribers) == 0
 
 
-# r[verify mqtt.reconnect]
 async def test_on_disconnect_logs_warning(hass: HomeAssistant) -> None:
     """Property: For ANY MQTT disconnection event, the Hub MUST log a.
 

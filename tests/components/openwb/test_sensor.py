@@ -9,7 +9,13 @@ from homeassistant.components.openwb.hub import (
     ForwardedComponent,
     Hub,
 )
-from homeassistant.const import CONF_HOST, CONF_PORT, UnitOfPower
+from homeassistant.const import (
+    CONF_HOST,
+    CONF_PORT,
+    PERCENTAGE,
+    UnitOfEnergy,
+    UnitOfPower,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.entity_platform import DATA_ENTITY_PLATFORM
@@ -96,7 +102,6 @@ async def test_sensor_availability_depends_on_source(
 # ─── Merge group: Native value ────────────────────────────────────────────────
 
 
-# r[verify qs.entity-event-setup]
 @pytest.mark.parametrize(
     ("has_mapping", "source_state", "expected_value"),
     [
@@ -347,10 +352,90 @@ async def test_sensor_power_unit_watts(
     assert power_sensor.native_unit_of_measurement == UnitOfPower.WATT
 
 
+# r[verify sen.pv] r[verify sen.unit]
+async def test_sensor_energy_unit_watt_hours(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY sensor entity with description key 'exported' created.
+
+    from a PV component, the sensor's native_unit_of_measurement MUST be
+    UnitOfEnergy.WATT_HOUR.
+    """
+    hub = Hub(
+        hass,
+        MockConfigEntry(
+            domain="openwb", data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883}
+        ),
+    )
+    hub._handle_component_config(
+        "openWB/system/device/1/component/1/config",
+        {"name": "PV", "type": "pv"},
+    )
+
+    entities, _ = await _setup_with_hub(hass, hub)
+
+    energy_sensor = next(e for e in entities if e.entity_description.key == "exported")
+
+    assert energy_sensor.native_unit_of_measurement == UnitOfEnergy.WATT_HOUR
+
+
+# r[verify sen.bat] r[verify sen.unit]
+async def test_sensor_battery_soc_unit_percentage(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY sensor entity with description key 'soc' created.
+
+    from a battery component, the sensor's native_unit_of_measurement MUST be
+    PERCENTAGE.
+    """
+    hub = Hub(
+        hass,
+        MockConfigEntry(
+            domain="openwb", data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883}
+        ),
+    )
+    hub._handle_component_config(
+        "openWB/system/device/1/component/1/config",
+        {"name": "Battery", "type": "bat"},
+    )
+
+    entities, _ = await _setup_with_hub(hass, hub)
+
+    soc_sensor = next(e for e in entities if e.entity_description.key == "soc")
+
+    assert soc_sensor.native_unit_of_measurement == PERCENTAGE
+
+
+# r[verify sen.vehicle] r[verify sen.unit]
+async def test_sensor_vehicle_soc_unit_percentage(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY sensor entity with description key 'soc' created.
+
+    from a vehicle component, the sensor's native_unit_of_measurement MUST be
+    PERCENTAGE.
+    """
+    hub = Hub(
+        hass,
+        MockConfigEntry(
+            domain="openwb", data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883}
+        ),
+    )
+    hub._handle_vehicle_config(
+        "openWB/vehicle/1/soc_module/config",
+        {"type": "mqtt"},
+    )
+
+    entities, _ = await _setup_with_hub(hass, hub)
+
+    soc_sensor = next(e for e in entities if e.entity_description.key == "soc")
+
+    assert soc_sensor.native_unit_of_measurement == PERCENTAGE
+
+
 # ─── Dispatcher edge case ─────────────────────────────────────────────────────
 
 
-# r[verify qs.entity-event-setup]
 async def test_dispatcher_unknown_component_creates_no_entities(
     hass: HomeAssistant,
 ) -> None:
@@ -471,7 +556,6 @@ async def test_sensor_availability_mapped_entity_no_state(
 # ─── Tracked entity_ids with removed component ────────────────────────────────
 
 
-# r[verify qs.entity-event-setup]
 async def test_sensor_get_tracked_entity_ids_component_removed(
     hass: HomeAssistant,
 ) -> None:

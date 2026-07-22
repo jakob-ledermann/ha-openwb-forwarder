@@ -247,7 +247,7 @@ async def test_validate_input_connection_refused(
         )
 
 
-# r[verify cfg.options] r[verify ent.id-persist]
+# r[verify ent.id-persist]
 @pytest.mark.parametrize(
     "ignore_missing_translations",
     [
@@ -451,7 +451,7 @@ async def test_reauth_flow(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> 
     assert entry.data[CONF_PASSWORD] == "new-password"
 
 
-# r[verify cfg.options] r[verify ent.id-persist]
+# r[verify ent.id-persist]
 @pytest.mark.parametrize(
     "ignore_missing_translations",
     [
@@ -512,7 +512,6 @@ async def test_options_flow_stores_entity_mappings(
     )
 
 
-# r[verify cfg.options]
 async def test_options_flow_aborts_when_no_components(
     hass: HomeAssistant,
 ) -> None:
