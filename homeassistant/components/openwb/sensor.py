@@ -23,6 +23,9 @@ from homeassistant.helpers.event import (
 from .const import DOMAIN
 from .hub import SIGNAL_COMPONENT_DISCOVERED, ForwardedComponent, Hub, OpenWBConfigEntry
 
+# r[qs.parallel-updates]
+PARALLEL_UPDATES = 0
+
 
 @dataclass(frozen=True, kw_only=True)
 class OpenWBSensorEntityDescription(SensorEntityDescription):

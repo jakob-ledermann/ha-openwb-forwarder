@@ -352,6 +352,34 @@ def test_log_once_on_availability_transition() -> None:
 
 
 # r[verify qs.parallel-updates]
+def test_parallel_updates_specified() -> None:
+    """Property: The sensor.py module MUST define a module-level constant.
+
+    PARALLEL_UPDATES with an integer value that controls the maximum
+    number of concurrent update coroutines for the sensor platform.
+    """
+    source = _read_source("sensor.py")
+    tree = ast.parse(source)
+
+    for node in ast.iter_child_nodes(tree):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name) and target.id == "PARALLEL_UPDATES":
+                    assert isinstance(node.value, ast.Constant), (
+                        "PARALLEL_UPDATES must be a constant"
+                    )
+                    assert isinstance(node.value.value, int), (
+                        "PARALLEL_UPDATES must be an integer"
+                    )
+                    assert node.value.value >= 0, (
+                        "PARALLEL_UPDATES must be >= 0"
+                    )
+                    return
+
+    pytest.fail("PARALLEL_UPDATES not found in sensor.py")
+
+
+# r[verify qs.parallel-updates]
 @pytest.mark.skip(reason="qs.parallel-updates: not yet implemented")
 def test_parallel_updates_specified() -> None:
     """Property: The sensor.py module MUST define a module-level constant.
