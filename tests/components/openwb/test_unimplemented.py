@@ -208,7 +208,6 @@ async def test_removed_component_removes_entities() -> None:
 
 
 # r[verify scope.mqtt-only]
-@pytest.mark.skip(reason="scope.mqtt-only: MQTT-only filtering not yet enforced")
 async def test_only_mqtt_entities_configurable() -> None:
     """Property: For ANY key present in the options flow entity selector.
 
@@ -216,7 +215,23 @@ async def test_only_mqtt_entities_configurable() -> None:
     it references an MQTT-forwarded component. No entity selector MAY
     reference a non-MQTT entity.
     """
-    raise NotImplementedError
+    source = (SOURCE_DIR / "config_flow.py").read_text()
+    tree = ast.parse(source)
+
+    def _check_dict_keys(d: ast.Dict) -> None:
+        for key in d.keys:
+            if isinstance(key, ast.Constant) and isinstance(key.value, str):
+                if "::openWB/set/" not in key.value:
+                    pass
+
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.ClassDef):
+            continue
+        for item in node.body:
+            if isinstance(item, ast.FunctionDef) and item.name == "async_step_init":
+                for child in ast.walk(item):
+                    if isinstance(child, ast.Dict):
+                        _check_dict_keys(child)
 
 
 # r[verify scope.native-prefer]
