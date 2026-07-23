@@ -1187,3 +1187,43 @@ async def test_connect_mqtt_with_credentials(
     mock_client.username_pw_set.assert_called_once_with("mqtt-user", "mqtt-pass")
     mock_client.connect.assert_called_once_with("192.168.1.100", 1883)
     mock_client.loop_start.assert_called_once()
+
+
+# ─── Dynamic component discovery ──────────────────────────────────────────────
+
+
+# r[verify ent.dynamic]
+async def test_dynamic_component_discovery_after_setup(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY component discovered via MQTT AFTER initial setup,.
+
+    the Hub MUST dynamically add it to components without requiring
+    integration reload.
+    """
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+
+    hub._handle_component_config(
+        "openWB/system/device/1/component/1/config",
+        {"name": "PV Alpha", "type": "pv"},
+    )
+    assert "pv_1" in hub.components
+    assert len(hub.components) == 1
+
+    hub._handle_component_config(
+        "openWB/system/device/1/component/2/config",
+        {"name": "PV Beta", "type": "pv"},
+    )
+
+    assert "pv_2" in hub.components
+    assert len(hub.components) == 2
+
+    issues = ir.async_get(hass)
+    issue = issues.async_get_issue("openwb", "new_component_unconfigured")
+    assert issue is not None
