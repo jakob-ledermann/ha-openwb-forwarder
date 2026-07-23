@@ -62,7 +62,7 @@ def test_no_print_statements_in_source() -> None:
     (hub.py, sensor.py, config_flow.py, __init__.py), the file MUST NOT
     contain any call to print().
     """
-    source_files = ["hub.py", "sensor.py", "config_flow.py", "__init__.py"]
+    source_files = ("hub.py", "sensor.py", "config_flow.py", "__init__.py")
     for filename in source_files:
         source = _read_source(filename)
         tree = ast.parse(source)
@@ -135,6 +135,35 @@ def test_core_modules_have_tests() -> None:
         assert len(test_functions) > 0, f"{test_name} contains no test_ functions"
 
 
+# r[verify qual.typing]
+def test_complete_type_annotations() -> None:
+    """Property: For EVERY function and method in the integration source files, all parameters and return types MUST have type annotations."""
+    source_files = ("hub.py", "sensor.py", "config_flow.py", "__init__.py")
+
+    for filename in source_files:
+        source = (SOURCE_DIR / filename).read_text()
+        tree = ast.parse(source)
+
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                for arg in node.args.args:
+                    if arg.arg == "self":
+                        continue
+                    if arg.annotation is None:
+                        pytest.fail(
+                            f"{filename}:{node.lineno} - "
+                            f"Function {node.name} parameter '{arg.arg}' "
+                            f"missing type annotation"
+                        )
+
+                if node.returns is None:
+                    if node.name != "__init__":
+                        pytest.fail(
+                            f"{filename}:{node.lineno} - "
+                            f"Function {node.name} missing return type annotation"
+                        )
+
+
 # r[verify qs.common-modules]
 def test_logic_not_duplicated_across_files() -> None:
     """Property: For EACH of the following classes, the class MUST be defined in exactly one source file: Hub in hub.py, OpenWBSensor in sensor.py, OpenWBConfigFlow in config_flow.py. No file other than its canonical location MAY define a class with the same name."""
@@ -145,7 +174,7 @@ def test_logic_not_duplicated_across_files() -> None:
     }
     for class_name, canonical_file in expected.items():
         definitions = []
-        for source_file in ["hub.py", "sensor.py", "config_flow.py", "__init__.py"]:
+        for source_file in ("hub.py", "sensor.py", "config_flow.py", "__init__.py"):
             tree = ast.parse(_read_source(source_file))
             definitions.extend(
                 source_file
