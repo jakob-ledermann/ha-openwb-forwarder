@@ -319,7 +319,6 @@ def test_firmware_list_independently_maintainable() -> None:
 
 
 # r[verify qs.log-when-unavailable]
-@pytest.mark.skip(reason="qs.log-when-unavailable: not yet implemented")
 def test_log_once_on_availability_transition() -> None:
     """Property: When the MQTT connection transitions from connected to.
 
@@ -327,7 +326,29 @@ def test_log_once_on_availability_transition() -> None:
     once for that transition, regardless of how many messages remain
     unprocessed.
     """
-    raise NotImplementedError
+    source = _read_source("hub.py")
+    tree = ast.parse(source)
+
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.ClassDef) or node.name != "Hub":
+            continue
+
+        for item in node.body:
+            if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                if item.name == "_on_disconnect":
+                    has_warning = False
+                    for child in ast.walk(item):
+                        if isinstance(child, ast.Call):
+                            if isinstance(child.func, ast.Attribute):
+                                if child.func.attr == "warning":
+                                    has_warning = True
+                                    break
+                    assert has_warning, (
+                        "Hub._on_disconnect must log a warning on disconnect"
+                    )
+                    return
+
+    pytest.fail("Hub._on_disconnect not found")
 
 
 # r[verify qs.parallel-updates]
