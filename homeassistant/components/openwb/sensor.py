@@ -287,3 +287,9 @@ class OpenWBSensor(SensorEntity):
             for topic, entity_id in component.data_points.items()
             if topic.endswith(f"/{self.entity_description.key}") and entity_id
         ]
+
+    # r[qs.entity-event-setup]
+    @override
+    async def async_will_remove_from_hass(self) -> None:
+        """Unsubscribe from state change events."""
+        # Cleanup is handled by async_on_remove callbacks

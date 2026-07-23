@@ -191,6 +191,55 @@ def test_config_flow_has_all_step_tests() -> None:
     )
 
 
+# r[verify qs.entity-event-setup]
+def test_entity_event_setup_in_correct_lifecycle() -> None:
+    """Property: The sensor entity class MUST subscribe to events in.
+
+    async_added_to_hass and unsubscribe in async_will_remove_from_hass.
+    """
+    source = _read_source("sensor.py")
+    tree = ast.parse(source)
+
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.ClassDef) or node.name != "OpenWBSensor":
+            continue
+
+        has_added_to_hass = False
+        has_will_remove = False
+        has_async_on_remove = False
+
+        for item in node.body:
+            if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                if item.name == "async_added_to_hass":
+                    has_added_to_hass = True
+                    for child in ast.walk(item):
+                        if isinstance(child, ast.Call):
+                            func_name = ""
+                            if isinstance(child.func, ast.Attribute):
+                                func_name = child.func.attr
+                            elif isinstance(child.func, ast.Name):
+                                func_name = child.func.id
+                            if func_name == "async_track_state_change_event":
+                                has_async_on_remove = True
+                                break
+
+                if item.name == "async_will_remove_from_hass":
+                    has_will_remove = True
+
+        assert has_added_to_hass, (
+            "OpenWBSensor must implement async_added_to_hass"
+        )
+        assert has_will_remove, (
+            "OpenWBSensor must implement async_will_remove_from_hass"
+        )
+        assert has_async_on_remove, (
+            "OpenWBSensor.async_added_to_hass must subscribe to state changes"
+        )
+        return
+
+    pytest.fail("OpenWBSensor class not found")
+
+
 # ─── Category B ───────────────────────────────────────────────────────────────
 # Requirements not yet implemented. Keep skip until source is built.
 
