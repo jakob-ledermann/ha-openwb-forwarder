@@ -379,17 +379,6 @@ def test_parallel_updates_specified() -> None:
     pytest.fail("PARALLEL_UPDATES not found in sensor.py")
 
 
-# r[verify qs.parallel-updates]
-@pytest.mark.skip(reason="qs.parallel-updates: not yet implemented")
-def test_parallel_updates_specified() -> None:
-    """Property: The sensor.py module MUST define a module-level constant.
-
-    PARALLEL_UPDATES with an integer value that controls the maximum
-    number of concurrent update coroutines for the sensor platform.
-    """
-    raise NotImplementedError
-
-
 # ─── Category C ───────────────────────────────────────────────────────────────
 # Requirements that cannot be verified from Python code.
 # Use r[depends] so tracey tracks them for staleness but does NOT mark
