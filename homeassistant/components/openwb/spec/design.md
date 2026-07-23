@@ -429,6 +429,13 @@ r[fw.update] The known-compatible firmware list MUST be maintained independently
 
 > **Why:** New wallbox firmware releases are frequent. Updating a compatibility list should not require users to update the entire integration. The list can live in a documentation file or a remotely updatable source.
 
+### Distribution
+
+r[hacs.metadata] The integration MUST include a `hacs.json` file with required HACS metadata.
+
+> **Why:** The integration is distributed via HACS (Home Assistant Community Store). HACS requires a `hacs.json` file with at least a `name` field to identify the integration in the HACS store. The `render_readme` flag tells HACS to display the README.md as the integration's documentation page.
+> ([HACS Integration Publishing](https://hacs.xyz/docs/publish/integration/))
+
 ---
 
 ### Open: Unit of Measurement

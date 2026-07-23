@@ -167,6 +167,19 @@ def test_manifest_declares_dependencies() -> None:
     )
 
 
+# r[verify hacs.metadata]
+def test_hacs_metadata_file_exists() -> None:
+    """Property: The integration MUST include a hacs.json file with required metadata."""
+    hacs_path = SOURCE_DIR / "hacs.json"
+    assert hacs_path.exists(), "hacs.json not found in integration directory"
+
+    hacs_data = json.loads(hacs_path.read_text())
+
+    assert "name" in hacs_data, "hacs.json must contain 'name' field"
+    assert isinstance(hacs_data["name"], str), "hacs.json 'name' must be a string"
+    assert len(hacs_data["name"]) > 0, "hacs.json 'name' must not be empty"
+
+
 # r[verify qs.config-flow-test-coverage]
 def test_config_flow_has_all_step_tests() -> None:
     """Property: For EACH config flow step defined in config_flow.py.
