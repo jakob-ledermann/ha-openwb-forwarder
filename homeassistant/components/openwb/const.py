@@ -13,7 +13,7 @@ def _load_known_firmware() -> set[str]:
     try:
         data = json.loads(_FIRMWARE_FILE.read_text())
         return set(data.get("known_compatible", []))
-    except (FileNotFoundError, json.JSONDecodeError):
+    except FileNotFoundError, json.JSONDecodeError:
         return set()
 
 

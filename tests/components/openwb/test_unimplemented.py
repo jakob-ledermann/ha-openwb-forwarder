@@ -11,6 +11,7 @@ Each test contains a formal property statement in its docstring.
 import ast
 import json
 from pathlib import Path
+import re
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -234,6 +235,15 @@ def test_config_flow_has_all_step_tests() -> None:
     )
 
 
+def _get_call_name(node: ast.Call) -> str:
+    """Extract the function name from a call node."""
+    if isinstance(node.func, ast.Attribute):
+        return node.func.attr
+    if isinstance(node.func, ast.Name):
+        return node.func.id
+    return ""
+
+
 # r[verify qs.entity-event-setup]
 def test_entity_event_setup_in_correct_lifecycle() -> None:
     """Property: The sensor entity class MUST subscribe to events in.
@@ -252,26 +262,21 @@ def test_entity_event_setup_in_correct_lifecycle() -> None:
         has_async_on_remove = False
 
         for item in node.body:
-            if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                if item.name == "async_added_to_hass":
-                    has_added_to_hass = True
-                    for child in ast.walk(item):
-                        if isinstance(child, ast.Call):
-                            func_name = ""
-                            if isinstance(child.func, ast.Attribute):
-                                func_name = child.func.attr
-                            elif isinstance(child.func, ast.Name):
-                                func_name = child.func.id
-                            if func_name == "async_track_state_change_event":
-                                has_async_on_remove = True
-                                break
+            if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            if item.name == "async_added_to_hass":
+                has_added_to_hass = True
+                for child in ast.walk(item):
+                    if (
+                        isinstance(child, ast.Call)
+                        and _get_call_name(child) == "async_track_state_change_event"
+                    ):
+                        has_async_on_remove = True
+                        break
+            if item.name == "async_will_remove_from_hass":
+                has_will_remove = True
 
-                if item.name == "async_will_remove_from_hass":
-                    has_will_remove = True
-
-        assert has_added_to_hass, (
-            "OpenWBSensor must implement async_added_to_hass"
-        )
+        assert has_added_to_hass, "OpenWBSensor must implement async_added_to_hass"
         assert has_will_remove, (
             "OpenWBSensor must implement async_will_remove_from_hass"
         )
@@ -396,8 +401,6 @@ def test_documented_compatible_firmware() -> None:
     the documentation MUST contain at least one entry listing a
     known-compatible OpenWB2 firmware version.
     """
-    import re
-
     firmware_pattern = r"\d+\.\d+\.\d+"
 
     readme_path = SOURCE_DIR / "README.md"
@@ -440,7 +443,10 @@ def test_firmware_list_independently_maintainable() -> None:
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign):
             for target in node.targets:
-                if isinstance(target, ast.Name) and target.id == "KNOWN_COMPATIBLE_FIRMWARE":
+                if (
+                    isinstance(target, ast.Name)
+                    and target.id == "KNOWN_COMPATIBLE_FIRMWARE"
+                ):
                     pytest.fail(
                         "KNOWN_COMPATIBLE_FIRMWARE is hardcoded in const.py. "
                         "It should be in a separate file (e.g., firmware_versions.json) "
@@ -473,21 +479,19 @@ def test_log_once_on_availability_transition() -> None:
     for node in ast.walk(tree):
         if not isinstance(node, ast.ClassDef) or node.name != "Hub":
             continue
-
         for item in node.body:
-            if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                if item.name == "_on_disconnect":
-                    has_warning = False
-                    for child in ast.walk(item):
-                        if isinstance(child, ast.Call):
-                            if isinstance(child.func, ast.Attribute):
-                                if child.func.attr == "warning":
-                                    has_warning = True
-                                    break
-                    assert has_warning, (
-                        "Hub._on_disconnect must log a warning on disconnect"
-                    )
-                    return
+            if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            if item.name != "_on_disconnect":
+                continue
+            has_warning = any(
+                isinstance(child, ast.Call)
+                and isinstance(child.func, ast.Attribute)
+                and child.func.attr == "warning"
+                for child in ast.walk(item)
+            )
+            assert has_warning, "Hub._on_disconnect must log a warning on disconnect"
+            return
 
     pytest.fail("Hub._on_disconnect not found")
 
@@ -512,9 +516,7 @@ def test_parallel_updates_specified() -> None:
                     assert isinstance(node.value.value, int), (
                         "PARALLEL_UPDATES must be an integer"
                     )
-                    assert node.value.value >= 0, (
-                        "PARALLEL_UPDATES must be >= 0"
-                    )
+                    assert node.value.value >= 0, "PARALLEL_UPDATES must be >= 0"
                     return
 
     pytest.fail("PARALLEL_UPDATES not found in sensor.py")

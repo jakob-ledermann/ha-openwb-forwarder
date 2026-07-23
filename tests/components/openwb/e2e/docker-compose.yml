@@ -1,0 +1,47 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports:
+      - "11883:1883"
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -t '$$SYS/broker/uptime' -C 1 -W 3"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+
+  homeassistant:
+    build:
+      context: ../../../../
+      dockerfile: tests/components/openwb/e2e/Dockerfile.ha
+    ports:
+      - "18123:8123"
+    environment:
+      - TZ=UTC
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8123/"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  test-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    depends_on:
+      homeassistant:
+        condition: service_healthy
+      mosquitto:
+        condition: service_healthy
+    environment:
+      - HA_URL=http://homeassistant:8123
+      - MQTT_HOST=mosquitto
+      - MQTT_PORT=1883
+      - HA_TOKEN=${HA_TOKEN:-}
+    volumes:
+      - ./results:/results:rw
