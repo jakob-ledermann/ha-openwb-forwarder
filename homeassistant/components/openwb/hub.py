@@ -21,6 +21,7 @@ from .const import DOMAIN, KNOWN_COMPATIBLE_FIRMWARE
 _LOGGER = logging.getLogger(__name__)
 
 SIGNAL_COMPONENT_DISCOVERED = f"{DOMAIN}-component-discovered"
+SIGNAL_COMPONENT_REMOVED = f"{DOMAIN}-component-removed"
 
 type OpenWBConfigEntry = ConfigEntry[Hub]
 
@@ -497,6 +498,24 @@ class Hub:
                         "component": known_key,
                     },
                 )
+
+    async def _handle_component_removal(self, comp_key: str) -> None:
+        """Handle removal of a discovered component.
+
+        Removes the component from internal state and notifies the entity
+        platform to remove associated entities.
+        """
+        if comp_key not in self._components:
+            return
+
+        component = self._components.pop(comp_key)
+        _LOGGER.info("Component %s removed: %s", comp_key, component.name)
+
+        async_dispatcher_send(
+            self.hass,
+            SIGNAL_COMPONENT_REMOVED,
+            comp_key,
+        )
 
     def publish_state(self, entity_id: str, new_state: str) -> None:
         """Publish an entity state change to the wallbox.

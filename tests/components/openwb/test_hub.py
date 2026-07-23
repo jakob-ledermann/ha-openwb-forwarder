@@ -530,6 +530,92 @@ async def test_removed_component_creates_repair_issue(
     )
 
 
+# ─── Merge group: Component removal handling ─────────────────────────────────
+
+
+# r[verify ent.remove]
+@pytest.mark.parametrize(
+    "comp_key",
+    [pytest.param("pv_1", id="pv-1"), pytest.param("bat_2", id="bat-2")],
+)
+async def test_handle_component_removal(
+    hass: HomeAssistant,
+    comp_key: str,
+) -> None:
+    """Property: For ANY component key present in hub._components, calling.
+
+    _handle_component_removal MUST remove the component from
+    hub._components and dispatch SIGNAL_COMPONENT_REMOVED with the
+    component key.
+    """
+    component_id = comp_key.split("_")[1]
+    component_type = comp_key.split("_", maxsplit=1)[0]
+    if component_type == "pv":
+        options = {
+            f"{comp_key}::openWB/set/pv/{component_id}/get/power": "sensor.power",
+            f"{comp_key}::openWB/set/pv/{component_id}/get/exported": "sensor.energy",
+        }
+    else:
+        options = {
+            f"{comp_key}::openWB/set/bat/{component_id}/get/power": "sensor.power",
+            f"{comp_key}::openWB/set/bat/{component_id}/get/imported": "sensor.imported",
+            f"{comp_key}::openWB/set/bat/{component_id}/get/exported": "sensor.exported",
+            f"{comp_key}::openWB/set/bat/{component_id}/get/soc": "sensor.soc",
+        }
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+        options=options,
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+
+    _handle_component_config_helper(
+        hub,
+        f"openWB/system/device/1/component/{component_id}/config",
+        {"name": f"Component {component_id}", "type": component_type},
+    )
+    assert comp_key in hub.components
+
+    with patch(
+        "homeassistant.components.openwb.hub.async_dispatcher_send"
+    ) as mock_dispatch:
+        await hub._handle_component_removal(comp_key)
+
+    assert comp_key not in hub.components
+    mock_dispatch.assert_called_once_with(
+        hass,
+        "openwb-component-removed",
+        comp_key,
+    )
+
+
+# r[verify ent.remove]
+async def test_handle_component_removal_unknown_key(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY component key NOT present in hub._components, calling.
+
+    _handle_component_removal MUST return immediately without modifying
+    hub._components or dispatching any signal.
+    """
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+
+    with patch(
+        "homeassistant.components.openwb.hub.async_dispatcher_send"
+    ) as mock_dispatch:
+        await hub._handle_component_removal("nonexistent_key")
+
+    mock_dispatch.assert_not_called()
+
+
 # ─── Merge group: No issue when configured ────────────────────────────────────
 
 
