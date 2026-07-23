@@ -5,11 +5,8 @@
   "config_flow": true,
   "dependencies": [],
   "documentation": "https://www.home-assistant.io/integrations/openwb",
-  "homekit": {},
   "integration_type": "hub",
   "iot_class": "local_push",
   "quality_scale": "bronze",
-  "requirements": ["paho-mqtt==2.1.0"],
-  "ssdp": [],
-  "zeroconf": []
+  "requirements": ["paho-mqtt==2.1.0"]
 }
