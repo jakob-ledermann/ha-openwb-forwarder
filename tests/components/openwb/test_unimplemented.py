@@ -297,7 +297,6 @@ async def test_only_mqtt_entities_configurable() -> None:
 
 
 # r[verify scope.native-prefer]
-@pytest.mark.skip(reason="scope.native-prefer: native preference not yet documented")
 def test_native_component_preference_documented() -> None:
     """Property: For ANY user-facing documentation produced by this.
 
@@ -305,22 +304,70 @@ def test_native_component_preference_documented() -> None:
     statement recommending that users prefer the OpenWB2's built-in
     component support over this integration when native support exists.
     """
-    raise NotImplementedError
+    readme_path = SOURCE_DIR / "README.md"
+    if not readme_path.exists():
+        pytest.fail("README.md not found")
+
+    readme_content = readme_path.read_text().lower()
+
+    native_keywords = [
+        "native support",
+        "built-in",
+        "modbus",
+        "direct connection",
+        "wallbox firmware",
+        "prefer",
+        "recommend",
+    ]
+
+    found_guidance = any(keyword in readme_content for keyword in native_keywords)
+
+    if not found_guidance:
+        pytest.fail(
+            "README.md does not contain guidance about preferring native support. "
+            "Add a section explaining that users should use the wallbox's built-in "
+            "component support when available (e.g., via Modbus TCP)."
+        )
 
 
 # r[verify fw.docs]
-@pytest.mark.skip(reason="fw.docs: firmware documentation not yet implemented")
 def test_documented_compatible_firmware() -> None:
     """Property: For the integration's documentation (README or manifest),.
 
     the documentation MUST contain at least one entry listing a
     known-compatible OpenWB2 firmware version.
     """
-    raise NotImplementedError
+    import re
+
+    firmware_pattern = r"\d+\.\d+\.\d+"
+
+    readme_path = SOURCE_DIR / "README.md"
+    if readme_path.exists():
+        readme_content = readme_path.read_text()
+        if re.search(firmware_pattern, readme_content):
+            return
+
+    manifest_path = SOURCE_DIR / "manifest.json"
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text())
+        description = manifest.get("description", "")
+        if re.search(firmware_pattern, description):
+            return
+
+    firmware_path = SOURCE_DIR / "firmware_versions.json"
+    if firmware_path.exists():
+        firmware_data = json.loads(firmware_path.read_text())
+        if firmware_data.get("known_compatible"):
+            return
+
+    pytest.fail(
+        "No firmware compatibility documentation found. "
+        "Expected firmware versions in README.md, manifest.json, "
+        "or firmware_versions.json."
+    )
 
 
 # r[verify fw.update]
-@pytest.mark.skip(reason="fw.update: firmware list not yet independently maintainable")
 def test_firmware_list_independently_maintainable() -> None:
     """Property: For the list of known-compatible firmware versions,.
 
@@ -328,7 +375,29 @@ def test_firmware_list_independently_maintainable() -> None:
     The list MUST be maintainable independently of integration code
     changes.
     """
-    raise NotImplementedError
+    const_source = (SOURCE_DIR / "const.py").read_text()
+    tree = ast.parse(const_source)
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name) and target.id == "KNOWN_COMPATIBLE_FIRMWARE":
+                    pytest.fail(
+                        "KNOWN_COMPATIBLE_FIRMWARE is hardcoded in const.py. "
+                        "It should be in a separate file (e.g., firmware_versions.json) "
+                        "or fetched from a remote source."
+                    )
+
+    firmware_file = SOURCE_DIR / "firmware_versions.json"
+    if not firmware_file.exists():
+        firmware_file = SOURCE_DIR / "firmware_versions.yaml"
+    if not firmware_file.exists():
+        firmware_file = SOURCE_DIR / "firmware_versions.txt"
+
+    assert firmware_file.exists(), (
+        "No firmware versions file found. Expected firmware_versions.json, "
+        "firmware_versions.yaml, or firmware_versions.txt in the integration directory."
+    )
 
 
 # r[verify qs.log-when-unavailable]

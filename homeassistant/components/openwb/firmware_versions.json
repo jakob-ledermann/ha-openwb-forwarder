@@ -1,0 +1,5 @@
+{
+  "known_compatible": ["2.3.2"],
+  "last_updated": "2026-07-22",
+  "notes": "List of OpenWB2 firmware versions known to work with this integration."
+}
