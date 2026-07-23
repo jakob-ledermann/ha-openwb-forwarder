@@ -1227,3 +1227,32 @@ async def test_dynamic_component_discovery_after_setup(
     issues = ir.async_get(hass)
     issue = issues.async_get_issue("openwb", "new_component_unconfigured")
     assert issue is not None
+
+
+# ─── MQTT reconnect ───────────────────────────────────────────────────────────
+
+
+# r[verify mqtt.reconnect]
+async def test_automatic_reconnection_on_disconnect(
+    hass: HomeAssistant,
+) -> None:
+    """Property: When the MQTT connection is lost, the Hub MUST automatically.
+
+    attempt to reconnect without manual intervention. paho-mqtt's
+    loop_start() handles reconnection automatically, so the Hub must
+    NOT set self._client to None on disconnect.
+    """
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+    mock_client = MagicMock()
+    hub._client = mock_client
+
+    hub._on_disconnect(mock_client, None, None, None, None)
+
+    # Client should NOT be set to None - paho-mqtt handles reconnection
+    assert hub._client is mock_client
