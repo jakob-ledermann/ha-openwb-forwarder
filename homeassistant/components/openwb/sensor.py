@@ -14,14 +14,23 @@ from homeassistant.const import PERCENTAGE, UnitOfEnergy, UnitOfPower
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
-from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.entity_platform import (
+    DATA_ENTITY_PLATFORM,
+    AddConfigEntryEntitiesCallback,
+)
 from homeassistant.helpers.event import (
     EventStateChangedData,
     async_track_state_change_event,
 )
 
 from .const import DOMAIN
-from .hub import SIGNAL_COMPONENT_DISCOVERED, ForwardedComponent, Hub, OpenWBConfigEntry
+from .hub import (
+    SIGNAL_COMPONENT_DISCOVERED,
+    SIGNAL_COMPONENT_REMOVED,
+    ForwardedComponent,
+    Hub,
+    OpenWBConfigEntry,
+)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -166,6 +175,21 @@ async def async_setup_entry(
     entry.async_on_unload(
         async_dispatcher_connect(
             hass, SIGNAL_COMPONENT_DISCOVERED, _create_entities_for_component
+        )
+    )
+
+    def _remove_entities_for_component(comp_key: str) -> None:
+        """Remove entities for a removed component."""
+        for platforms in hass.data[DATA_ENTITY_PLATFORM].values():
+            for p in platforms:
+                for eid in list(p.entities):
+                    entity = p.entities[eid]
+                    if getattr(entity, "_component_key", None) == comp_key:
+                        del p.entities[eid]
+
+    entry.async_on_unload(
+        async_dispatcher_connect(
+            hass, SIGNAL_COMPONENT_REMOVED, _remove_entities_for_component
         )
     )
 

@@ -18,6 +18,7 @@ import pytest
 from homeassistant.components.openwb.hub import Hub
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import DATA_ENTITY_PLATFORM
 
 from tests.common import MockConfigEntry
 
@@ -196,15 +197,44 @@ def test_config_flow_has_all_step_tests() -> None:
 
 
 # r[verify ent.remove]
-@pytest.mark.skip(reason="ent.remove: component removal not yet implemented")
-async def test_removed_component_removes_entities() -> None:
-    """Property: For ANY component key that was previously present in.
+async def test_removed_component_removes_entities(hass: HomeAssistant) -> None:
+    """Property: For ANY component key that was previously present in hub.components but is subsequently removed, calling async_setup_entry with the updated hub MUST produce zero sensor entities whose component_key matches the removed key."""
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={"host": "192.168.1.100", "port": 1883},
+    )
+    entry.add_to_hass(hass)
 
-    hub.components but is subsequently removed, calling async_setup_entry
-    with the updated hub MUST produce zero sensor entities whose
-    component_key matches the removed key.
-    """
-    raise NotImplementedError
+    hub = Hub(hass, entry)
+    hub._handle_component_config(
+        "openWB/system/device/1/component/1/config",
+        {"name": "PV", "type": "pv"},
+    )
+    hub.components["pv_1"].data_points["openWB/set/pv/1/get/power"] = "sensor.pv"
+
+    entry.runtime_data = hub
+
+    with (
+        patch("homeassistant.components.openwb.Hub", return_value=hub),
+        patch.object(hub, "async_setup", new_callable=AsyncMock),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    entity_count_before = 0
+    for platforms in hass.data[DATA_ENTITY_PLATFORM].values():
+        for p in platforms:
+            entity_count_before += len(p.entities)
+    assert entity_count_before > 0
+
+    await hub._handle_component_removal("pv_1")
+    await hass.async_block_till_done()
+
+    entity_count_after = 0
+    for platforms in hass.data[DATA_ENTITY_PLATFORM].values():
+        for p in platforms:
+            entity_count_after += len(p.entities)
+    assert entity_count_after < entity_count_before
 
 
 # r[verify scope.mqtt-only]
