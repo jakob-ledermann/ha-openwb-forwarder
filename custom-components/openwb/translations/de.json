@@ -1,0 +1,89 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Ger\u00e4t ist bereits konfiguriert",
+      "reauth_successful": "Re-Authentifizierung war erfolgreich"
+    },
+    "error": {
+      "cannot_connect": "Verbindung fehlgeschlagen",
+      "invalid_auth": "Ung\u00fcltige Authentifizierung",
+      "unknown": "Unerwarteter Fehler"
+    },
+    "step": {
+      "reauth_confirm": {
+        "data": {
+          "password": "Passwort",
+          "username": "Benutzername"
+        },
+        "description": "Geben Sie die aktualisierten MQTT-Anmelde Daten f\u00fcr Ihre OpenWB2 Wallbox ein.",
+        "title": "OpenWB erneut authentifizieren"
+      },
+      "user": {
+        "data": {
+          "host": "Host",
+          "password": "Passwort",
+          "port": "Port",
+          "username": "Benutzername"
+        },
+        "data_description": {
+          "host": "Die IP-Adresse oder der Hostname Ihrer OpenWB2 Wallbox.",
+          "password": "Optionales MQTT-Passwort f\u00fcr die Broker-Authentifizierung.",
+          "port": "MQTT-Broker-Port (Standard: 1883).",
+          "username": "Optionaler MQTT-Benutzername f\u00fcr die Broker-Authentifizierung."
+        },
+        "description": "Geben Sie die MQTT-Broker-Details Ihrer OpenWB2 Wallbox ein.",
+        "title": "Mit OpenWB2 verbinden"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "bat_exported": {
+        "name": "Batterie Exportiert"
+      },
+      "bat_imported": {
+        "name": "Batterie Importiert"
+      },
+      "bat_power": {
+        "name": "Batterie Leistung"
+      },
+      "bat_soc": {
+        "name": "Batterie Ladezustand"
+      },
+      "pv_energy": {
+        "name": "PV Energie"
+      },
+      "pv_power": {
+        "name": "PV Leistung"
+      },
+      "vehicle_soc": {
+        "name": "Fahrzeug Ladezustand"
+      }
+    }
+  },
+  "issues": {
+    "component_removed": {
+      "description": "Die Komponente {component} wurde aus der MQTT-Erkennung entfernt. Bitte entfernen Sie die zugeh\u00f6rige Zuordnung aus den Integrationsoptionen.",
+      "title": "Komponente entfernt"
+    },
+    "firmware_version_detected": {
+      "description": "Ihre OpenWB2 Wallbox (Ger\u00e4t {device_id}) l\u00e4uft mit Firmware-Version {version}. Diese Version ist m\u00f6glicherweise nicht vollst\u00e4ndig mit der Integration kompatibel. Bitte \u00fcberpr\u00fcfen Sie die Dokumentation f\u00fcr unterst\u00fctzte Firmware-Versionen.",
+      "title": "OpenWB2 Firmware-Version {version} erkannt"
+    },
+    "new_component_unconfigured": {
+      "description": "Folgende Komponenten wurden erkannt, aber noch nicht konfiguriert: {components}. Bitte konfigurieren Sie die Datenpunkt-Zuordnungen in den Integrationsoptionen.",
+      "title": "Neue Komponenten erkannt"
+    }
+  },
+  "options": {
+    "abort": {
+      "no_components": "Noch keine Komponenten erkannt. Bitte warten Sie, bis die MQTT-Erkennung abgeschlossen ist."
+    },
+    "step": {
+      "init": {
+        "description": "Ordnen Sie HA-Sensor-Entities OpenWB-Datenpunkten zu.",
+        "title": "Datenpunkt-Zuordnungen konfigurieren"
+      }
+    }
+  }
+}

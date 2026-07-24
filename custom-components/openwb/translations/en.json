@@ -1,0 +1,97 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Device is already configured",
+      "reauth_successful": "Re-authentication was successful"
+    },
+    "error": {
+      "cannot_connect": "Failed to connect",
+      "invalid_auth": "Invalid authentication",
+      "unknown": "Unexpected error"
+    },
+    "step": {
+      "reauth_confirm": {
+        "data": {
+          "password": "Password",
+          "username": "Username"
+        },
+        "data_description": {
+          "password": "Updated MQTT password for broker authentication.",
+          "username": "Updated MQTT username for broker authentication."
+        },
+        "description": "Enter the updated MQTT credentials for your OpenWB2 wallbox.",
+        "title": "Reauthenticate OpenWB"
+      },
+      "user": {
+        "data": {
+          "host": "Host",
+          "password": "Password",
+          "port": "Port",
+          "username": "Username"
+        },
+        "data_description": {
+          "host": "The IP address or hostname of your OpenWB2 wallbox.",
+          "password": "Optional MQTT password for broker authentication.",
+          "port": "MQTT broker port (default: 1883).",
+          "username": "Optional MQTT username for broker authentication."
+        },
+        "description": "Enter the MQTT broker details of your OpenWB2 wallbox.",
+        "title": "Connect to OpenWB2"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "bat_exported": {
+        "name": "Battery Exported"
+      },
+      "bat_imported": {
+        "name": "Battery Imported"
+      },
+      "bat_power": {
+        "name": "Battery Power"
+      },
+      "bat_soc": {
+        "name": "Battery SOC"
+      },
+      "pv_energy": {
+        "name": "PV Energy"
+      },
+      "pv_power": {
+        "name": "PV Power"
+      },
+      "vehicle_soc": {
+        "name": "Vehicle SOC"
+      }
+    }
+  },
+  "issues": {
+    "component_removed": {
+      "description": "The component {component} has been removed from MQTT discovery. Please remove the associated mapping from the integration options.",
+      "title": "Component removed"
+    },
+    "firmware_incompatible": {
+      "description": "Your OpenWB2 wallbox (device {device_id}) is running firmware version {version}. This version is not in the known-compatible list. Please check the documentation for supported firmware versions.",
+      "title": "Firmware version {version} not compatible"
+    },
+    "firmware_version_detected": {
+      "description": "Your OpenWB2 wallbox (device {device_id}) is running firmware version {version}. This version may not be fully compatible with the integration. Please check the documentation for supported firmware versions.",
+      "title": "OpenWB2 firmware version {version} detected"
+    },
+    "new_component_unconfigured": {
+      "description": "The following components have been discovered but are not yet configured: {components}. Please configure the data point mappings in the integration options.",
+      "title": "New components discovered"
+    }
+  },
+  "options": {
+    "abort": {
+      "no_components": "No components discovered yet. Please wait for MQTT discovery to complete."
+    },
+    "step": {
+      "init": {
+        "description": "Map HA sensor entities to OpenWB data points.",
+        "title": "Configure Data Point Mappings"
+      }
+    }
+  }
+}
