@@ -23,7 +23,7 @@ from homeassistant.helpers.event import (
     async_track_state_change_event,
 )
 
-from .const import DOMAIN
+from .const import DOMAIN, get_conversion_factor
 from .hub import (
     SIGNAL_COMPONENT_DISCOVERED,
     SIGNAL_COMPONENT_REMOVED,
@@ -232,7 +232,7 @@ class OpenWBSensor(SensorEntity):
             entry_type=DeviceEntryType.SERVICE,
         )
 
-    # r[qs.entity-unavailable]
+    # r[qs.entity-unavailable] r[sen.unit.avail]
     @override
     @property
     def available(self) -> bool:
@@ -252,8 +252,19 @@ class OpenWBSensor(SensorEntity):
         state = self.hass.states.get(entity_id)
         if state is None:
             return False
-        return state.state != "unavailable"
+        if state.state == "unavailable":
+            return False
 
+        # Check unit validity
+        unit = state.attributes.get("unit_of_measurement")
+        data_type = topic.split("/")[-1]
+        factor = get_conversion_factor(unit, data_type)
+        if factor is None:
+            return False
+
+        return True
+
+    # r[sen.unit.convert]
     @override
     @property
     def native_value(self) -> float | None:
@@ -273,7 +284,19 @@ class OpenWBSensor(SensorEntity):
         state = self.hass.states.get(entity_id)
         if state is None:
             return None
-        return self.entity_description.value_fn(state.state)
+
+        value = self.entity_description.value_fn(state.state)
+        if value is None:
+            return None
+
+        # Apply unit conversion
+        unit = state.attributes.get("unit_of_measurement")
+        data_type = topic.split("/")[-1]
+        factor = get_conversion_factor(unit, data_type)
+        if factor is None:
+            return None
+
+        return round(value * factor, 4)
 
     def _get_mqtt_topic(self) -> str | None:
         """Get the MQTT topic for this sensor's data point."""

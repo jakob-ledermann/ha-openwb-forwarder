@@ -60,7 +60,8 @@ def _wire_event_listener(hass: HomeAssistant, hub: Hub) -> None:
             return
         for component in hub.components.values():
             if entity_id in component.data_points.values():
-                hub.publish_state(entity_id, new_state.state)
+                unit = new_state.attributes.get("unit_of_measurement")
+                hub.publish_state(entity_id, new_state.state, unit)
                 return
 
     hass.bus.async_listen(EVENT_STATE_CHANGED, _state_publisher)
@@ -103,8 +104,9 @@ async def test_mapped_entity_state_change_forwards_to_mqtt(
     hass.states.async_set(entity_id, new_state)
 
     expected_topic = f"openWB/set/{component_type}/{component_id}/get/{topic_suffix}"
+    expected_payload = str(round(float(new_state), 4))
     hub._client.publish.assert_called_once_with(
-        expected_topic, new_state, qos=1, retain=True
+        expected_topic, expected_payload, qos=1, retain=True
     )
 
 
@@ -153,9 +155,9 @@ async def test_publish_receives_new_state_not_old(
     expected_topic = "openWB/set/pv/1/get/power"
     calls = hub._client.publish.call_args_list
     assert len(calls) == 2
-    assert calls[0].args == (expected_topic, "1000")
+    assert calls[0].args == (expected_topic, "1000.0")
     assert calls[0].kwargs == {"qos": 1, "retain": True}
-    assert calls[1].args == (expected_topic, "2500")
+    assert calls[1].args == (expected_topic, "2500.0")
     assert calls[1].kwargs == {"qos": 1, "retain": True}
 
 
@@ -206,5 +208,5 @@ async def test_setup_entry_wires_event_forwarding(
     hass.states.async_set("sensor.solar_power", "1500")
 
     mock_client.publish.assert_called_once_with(
-        "openWB/set/pv/1/get/power", "1500", qos=1, retain=True
+        "openWB/set/pv/1/get/power", "1500.0", qos=1, retain=True
     )

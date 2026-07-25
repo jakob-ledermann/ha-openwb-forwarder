@@ -579,3 +579,86 @@ async def test_sensor_get_tracked_entity_ids_component_removed(
     del hub._components["pv_1"]
 
     assert power_sensor._get_tracked_entity_ids() == []
+
+
+# ─── Unit conversion in sensor ────────────────────────────────────────────────
+
+
+# r[verify sen.unit.convert]
+@pytest.mark.parametrize(
+    ("comp_type", "topic_suffix", "source_unit", "source_state", "expected_value"),
+    [
+        pytest.param("pv", "power", "kW", "2.5", 2500.0, id="power-kw-to-w"),
+        pytest.param("pv", "power", "W", "1500", 1500.0, id="power-w-passthrough"),
+        pytest.param("pv", "exported", "kWh", "15.3", 15300.0, id="energy-kwh-to-wh"),
+        pytest.param(
+            "pv", "exported", "Wh", "50000", 50000.0, id="energy-wh-passthrough"
+        ),
+        pytest.param("bat", "soc", "%", "85", 85.0, id="soc-percent-passthrough"),
+    ],
+)
+async def test_sensor_native_value_converts_unit(
+    hass: HomeAssistant,
+    comp_type: str,
+    topic_suffix: str,
+    source_unit: str,
+    source_state: str,
+    expected_value: float,
+) -> None:
+    """Property: For ANY sensor entity whose source entity has a recognized.
+
+    unit_of_measurement, native_value MUST return the converted value.
+    """
+    hub = Hub(
+        hass,
+        MockConfigEntry(
+            domain="openwb", data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883}
+        ),
+    )
+    hub._handle_component_config(
+        "openWB/system/device/1/component/1/config",
+        {"name": "Component", "type": comp_type},
+    )
+    topic = f"openWB/set/{comp_type}/1/get/{topic_suffix}"
+    hub.components[f"{comp_type}_1"].data_points[topic] = "sensor.source"
+    hass.states.async_set(
+        "sensor.source", source_state, {"unit_of_measurement": source_unit}
+    )
+
+    entities, _ = await _setup_with_hub(hass, hub)
+
+    target_sensor = next(
+        e for e in entities if e.entity_description.key == topic_suffix
+    )
+
+    assert target_sensor.native_value == expected_value
+
+
+# r[verify sen.unit.avail]
+async def test_sensor_unavailable_on_unsupported_unit(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY sensor entity whose source entity has an unsupported.
+
+    unit_of_measurement, available MUST return False and native_value
+    MUST return None.
+    """
+    hub = Hub(
+        hass,
+        MockConfigEntry(
+            domain="openwb", data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883}
+        ),
+    )
+    hub._handle_component_config(
+        "openWB/system/device/1/component/1/config",
+        {"name": "PV", "type": "pv"},
+    )
+    hub.components["pv_1"].data_points["openWB/set/pv/1/get/power"] = "sensor.source"
+    hass.states.async_set("sensor.source", "100", {"unit_of_measurement": "°C"})
+
+    entities, _ = await _setup_with_hub(hass, hub)
+
+    power_sensor = next(e for e in entities if e.entity_description.key == "power")
+
+    assert power_sensor.available is False
+    assert power_sensor.native_value is None

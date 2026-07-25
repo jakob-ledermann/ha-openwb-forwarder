@@ -248,15 +248,6 @@ async def test_validate_input_connection_refused(
 
 
 # r[verify ent.id-persist]
-@pytest.mark.parametrize(
-    "ignore_missing_translations",
-    [
-        [
-            "component.openwb.options.step.init.data.",
-            "component.openwb.options.step.init.data_description.",
-        ],
-    ],
-)
 async def test_options_flow_soc_and_unknown_type(
     hass: HomeAssistant,
 ) -> None:
@@ -296,6 +287,12 @@ async def test_options_flow_soc_and_unknown_type(
     )
     hub._components["pv_2"] = unknown_component
 
+    hass.states.async_set("sensor.bat_power", "1000", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.bat_soc", "85", {"unit_of_measurement": "%"})
+    hass.states.async_set("sensor.bat_imported", "5000", {"unit_of_measurement": "Wh"})
+    hass.states.async_set("sensor.bat_exported", "3000", {"unit_of_measurement": "Wh"})
+    hass.states.async_set("sensor.temp", "25", {"unit_of_measurement": "°C"})
+
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] is FlowResultType.FORM
 
@@ -304,14 +301,12 @@ async def test_options_flow_soc_and_unknown_type(
         "bat_1::openWB/set/bat/1/get/soc": "sensor.bat_soc",
         "bat_1::openWB/set/bat/1/get/imported": "sensor.bat_imported",
         "bat_1::openWB/set/bat/1/get/exported": "sensor.bat_exported",
-        "pv_2::openWB/set/pv/2/get/temperature": "sensor.temp",
     }
     result2 = await hass.config_entries.options.async_configure(
         result["flow_id"], user_input
     )
     assert result2["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options["bat_1::openWB/set/bat/1/get/soc"] == "sensor.bat_soc"
-    assert entry.options["pv_2::openWB/set/pv/2/get/temperature"] == "sensor.temp"
 
 
 # r[verify cfg.unique] r[verify qs.unique-config-entry]
@@ -452,15 +447,6 @@ async def test_reauth_flow(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> 
 
 
 # r[verify ent.id-persist]
-@pytest.mark.parametrize(
-    "ignore_missing_translations",
-    [
-        [
-            "component.openwb.options.step.init.data.",
-            "component.openwb.options.step.init.data_description.",
-        ],
-    ],
-)
 async def test_options_flow_stores_entity_mappings(
     hass: HomeAssistant,
 ) -> None:
@@ -486,6 +472,11 @@ async def test_options_flow_stores_entity_mappings(
         },
     )
     hub._components["pv_1"] = component
+
+    hass.states.async_set("sensor.solar_power", "2500", {"unit_of_measurement": "W"})
+    hass.states.async_set(
+        "sensor.solar_exported", "15000", {"unit_of_measurement": "Wh"}
+    )
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] is FlowResultType.FORM

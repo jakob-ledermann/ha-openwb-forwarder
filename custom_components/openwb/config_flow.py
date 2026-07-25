@@ -13,8 +13,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.selector import EntitySelector, EntitySelectorConfig
 
-from .const import DOMAIN
-from .hub import OpenWBConfigEntry
+from .const import DOMAIN, get_conversion_factor
+from .hub import Hub, OpenWBConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -153,37 +153,14 @@ class OpenWBConfigFlow(ConfigFlow, domain=DOMAIN):
         config_entry: OpenWBConfigEntry,
     ) -> OpenWBOptionsFlow:
         """Create the options flow."""
-        return OpenWBOptionsFlow(config_entry)
+        return OpenWBOptionsFlow()
 
 
-# r[cfg.options] r[ent.id-persist]
 class OpenWBOptionsFlow(OptionsFlow):
-    """Handle options flow for openwb.
+    """Handle options flow for openwb."""
 
-    Lets the user configure which HA sensor entities map to each
-    discovered data point on the wallbox. The mapping is stored in
-    config_entry.options and persists across restarts.
-    """
-
-    def __init__(self, config_entry: OpenWBConfigEntry) -> None:
-        """Initialize options flow."""
-        self._config_entry = config_entry
-
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Manage the options."""
-        hub = self.config_entry.runtime_data
-        if user_input is not None:
-            # Apply mappings to the in-memory hub immediately
-            for comp_key, component in hub.components.items():
-                for topic in component.data_points:
-                    data_point_key = f"{comp_key}::{topic}"
-                    component.data_points[topic] = user_input.get(data_point_key)
-            # r[ent.id-persist]
-            return self.async_create_entry(title="", data=user_input)
-
-        # Build a schema with one entity selector per discovered data point
+    def _build_schema(self, hub: Hub) -> vol.Schema:
+        """Build a schema with one entity selector per discovered data point."""
         schema: dict[vol.Marker, Any] = {}
 
         for comp_key, component in hub.components.items():
@@ -207,12 +184,67 @@ class OpenWBOptionsFlow(OptionsFlow):
 
                 schema[vol.Optional(data_point_key)] = EntitySelector(selector_config)
 
-        if not schema:
+        return vol.Schema(schema)
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Manage the options."""
+        hub = self.config_entry.runtime_data
+
+        # r[cfg.unit.validate] r[cfg.unit.error]
+        if user_input is not None:
+            errors: dict[str, str] = {}
+            for comp_key, component in hub.components.items():
+                for topic in component.data_points:
+                    data_point_key = f"{comp_key}::{topic}"
+                    entity_id = user_input.get(data_point_key)
+                    if not entity_id:
+                        continue
+                    state = self.hass.states.get(entity_id)
+                    if state is None:
+                        errors[data_point_key] = "entity_not_found"
+                        continue
+                    unit = state.attributes.get("unit_of_measurement")
+                    data_type = topic.split("/")[-1]
+                    factor = get_conversion_factor(unit, data_type)
+                    if factor is None:
+                        errors[data_point_key] = "unsupported_unit"
+
+            if errors:
+                return self.async_show_form(
+                    step_id="init",
+                    data_schema=self._build_schema(hub),
+                    errors=errors,
+                )
+
+            # Apply mappings to the in-memory hub immediately
+            for comp_key, component in hub.components.items():
+                for topic in component.data_points:
+                    data_point_key = f"{comp_key}::{topic}"
+                    component.data_points[topic] = user_input.get(data_point_key)
+
+            # r[fwd.unit.init] Publish current values for all configured entities
+            for component in hub.components.values():
+                for entity_id in component.data_points.values():
+                    if entity_id is not None:
+                        state = self.hass.states.get(entity_id)
+                        if state is not None:
+                            unit = state.attributes.get("unit_of_measurement")
+                            hub.publish_state(entity_id, state.state, unit)
+
+            # r[ent.id-persist]
+            return self.async_create_entry(title="", data=user_input)
+
+        # r[cfg.unit.revalidate]
+        data_schema = self._build_schema(hub)
+
+        if not data_schema.schema:
             return self.async_abort(reason="no_components")
 
         return self.async_show_form(
             step_id="init",
-            data_schema=vol.Schema(schema),
+            data_schema=data_schema,
         )
 
 

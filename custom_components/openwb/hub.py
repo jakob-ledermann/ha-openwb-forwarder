@@ -16,7 +16,12 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later
 
-from .const import DOMAIN, KNOWN_COMPATIBLE_FIRMWARE
+from .const import (
+    DOMAIN,
+    EXPECTED_UNIT,
+    KNOWN_COMPATIBLE_FIRMWARE,
+    get_conversion_factor,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -517,12 +522,15 @@ class Hub:
             comp_key,
         )
 
-    def publish_state(self, entity_id: str, new_state: str) -> None:
+    # r[fwd.unit.convert] r[fwd.unit.rules] r[fwd.unit.unsupported]
+    def publish_state(
+        self, entity_id: str, new_state: str, unit: str | None = None
+    ) -> None:
         """Publish an entity state change to the wallbox.
 
         Iterates all components and their data points to find which
-        MQTT topic corresponds to the changed entity, then publishes
-        the new state value.
+        MQTT topic corresponds to the changed entity, then converts
+        and publishes the new state value.
         """
         if self._client is None:
             return
@@ -530,7 +538,68 @@ class Hub:
         for component in self._components.values():
             for topic, mapped_entity in component.data_points.items():
                 if mapped_entity == entity_id:
-                    self._client.publish(topic, new_state, qos=1, retain=True)
+                    data_type = topic.split("/")[-1]
+                    factor = get_conversion_factor(unit, data_type)
+                    if factor is None:
+                        # r[fwd.unit.repair]
+                        self._create_unit_mismatch_issue(
+                            entity_id, unit, data_type
+                        )
+                        continue
+                    # r[fwd.unit.recovery]
+                    self._resolve_unit_mismatch_issue(entity_id, data_type)
+                    try:
+                        numeric_value = float(new_state)
+                        converted = str(round(numeric_value * factor, 4))
+                    except (ValueError, TypeError):
+                        converted = new_state
+                    self._client.publish(topic, converted, qos=1, retain=True)
+
+    def _create_unit_mismatch_issue(
+        self, entity_id: str, source_unit: str | None, data_type: str
+    ) -> None:
+        """Create a repair issue for unsupported unit."""
+        issue_id = f"unit_mismatch_{entity_id}_{data_type}"
+        registry = ir.async_get(self.hass)
+        if registry.async_get_issue(DOMAIN, issue_id):
+            return
+        expected_unit = EXPECTED_UNIT.get(data_type, data_type)
+        source_unit_str = source_unit or "unknown"
+        _LOGGER.warning(
+            "Entity %s reports in '%s', which is not supported for %s. "
+            "Expected unit: %s. Skipping publish.",
+            entity_id,
+            source_unit_str,
+            data_type,
+            expected_unit,
+        )
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="unit_mismatch",
+            learn_more_url=(
+                f"homeassistant://config/integrations/dashboard/"
+                f"{DOMAIN}/{self.entry.entry_id}"
+            ),
+            translation_placeholders={
+                "entity_id": entity_id,
+                "source_unit": source_unit_str,
+                "data_point": data_type,
+                "expected_unit": expected_unit,
+            },
+        )
+
+    def _resolve_unit_mismatch_issue(
+        self, entity_id: str, data_type: str
+    ) -> None:
+        """Resolve a unit mismatch repair issue."""
+        issue_id = f"unit_mismatch_{entity_id}_{data_type}"
+        registry = ir.async_get(self.hass)
+        if registry.async_get_issue(DOMAIN, issue_id):
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
 
     # r[mqtt.clean] r[ent.cleanup]
     async def async_unload(self) -> None:

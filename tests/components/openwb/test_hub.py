@@ -348,8 +348,9 @@ async def test_publish_state_publishes_to_matching_topic(
 
     hub.publish_state(entity_id, state)
 
+    expected_payload = str(round(float(state), 4))
     mock_client.publish.assert_called_once_with(
-        expected_topic, state, qos=1, retain=True
+        expected_topic, expected_payload, qos=1, retain=True
     )
 
 
@@ -842,10 +843,10 @@ async def test_publish_state_multiple_matching_topics(hass: HomeAssistant) -> No
 
     assert mock_client.publish.call_count == 2
     mock_client.publish.assert_any_call(
-        "openWB/set/pv/1/get/power", "500", qos=1, retain=True
+        "openWB/set/pv/1/get/power", "500.0", qos=1, retain=True
     )
     mock_client.publish.assert_any_call(
-        "openWB/set/bat/2/get/power", "500", qos=1, retain=True
+        "openWB/set/bat/2/get/power", "500.0", qos=1, retain=True
     )
 
 
@@ -1338,3 +1339,166 @@ async def test_automatic_reconnection_on_disconnect(
 
     # Client should NOT be set to None - paho-mqtt handles reconnection
     assert hub._client is mock_client
+
+
+# ─── Merge group: Unit conversion ─────────────────────────────────────────────
+
+
+# r[verify fwd.unit.convert] r[verify fwd.unit.rules]
+@pytest.mark.parametrize(
+    ("data_type", "source_unit", "state_value", "expected_payload"),
+    [
+        pytest.param("power", "kW", "2.5", "2500.0", id="power-kw-to-w"),
+        pytest.param("power", "MW", "1.5", "1500000.0", id="power-mw-to-w"),
+        pytest.param("power", "W", "1500", "1500.0", id="power-w-passthrough"),
+        pytest.param("imported", "kWh", "15.3", "15300.0", id="energy-kwh-to-wh"),
+        pytest.param("imported", "MWh", "2.5", "2500000.0", id="energy-mwh-to-wh"),
+        pytest.param("imported", "Wh", "50000", "50000.0", id="energy-wh-passthrough"),
+        pytest.param("exported", "kWh", "10.0", "10000.0", id="exported-kwh-to-wh"),
+        pytest.param("soc", "%", "85", "85.0", id="soc-percent-passthrough"),
+    ],
+)
+async def test_publish_state_converts_unit(
+    hass: HomeAssistant,
+    data_type: str,
+    source_unit: str,
+    state_value: str,
+    expected_payload: str,
+) -> None:
+    """Property: For ANY state change where the source entity's unit_of_measurement.
+
+    is in the accepted set for its data type, publish_state MUST convert
+    the value to the wallbox's expected unit before publishing.
+    """
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+    mock_client = MagicMock()
+    hub._client = mock_client
+
+    _handle_component_config_helper(
+        hub,
+        "openWB/system/device/1/component/1/config",
+        {"name": "PV", "type": "pv"},
+    )
+    topic = f"openWB/set/pv/1/get/{data_type}"
+    hub.components["pv_1"].data_points[topic] = "sensor.source"
+
+    hub.publish_state("sensor.source", state_value, source_unit)
+
+    mock_client.publish.assert_called_once_with(
+        topic, expected_payload, qos=1, retain=True
+    )
+
+
+# r[verify fwd.unit.unsupported] r[verify fwd.unit.repair]
+@pytest.mark.parametrize(
+    ("data_type", "source_unit"),
+    [
+        pytest.param("power", "°C", id="power-unsupported-celsius"),
+        pytest.param("power", "A", id="power-unsupported-amps"),
+        pytest.param("imported", "kW", id="energy-unsupported-kw"),
+        pytest.param("soc", "kWh", id="soc-unsupported-kwh"),
+    ],
+)
+async def test_publish_state_skips_unsupported_unit(
+    hass: HomeAssistant,
+    data_type: str,
+    source_unit: str,
+) -> None:
+    """Property: For ANY state change where the source entity's unit_of_measurement.
+
+    is NOT in the accepted set for its data type, publish_state MUST NOT
+    publish to the MQTT topic and MUST create a repair issue.
+    """
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+    mock_client = MagicMock()
+    hub._client = mock_client
+
+    _handle_component_config_helper(
+        hub,
+        "openWB/system/device/1/component/1/config",
+        {"name": "PV", "type": "pv"},
+    )
+    topic = f"openWB/set/pv/1/get/{data_type}"
+    hub.components["pv_1"].data_points[topic] = "sensor.source"
+
+    hub.publish_state("sensor.source", "100", source_unit)
+
+    mock_client.publish.assert_not_called()
+
+    issues = ir.async_get(hass)
+    issue = issues.async_get_issue("openwb", f"unit_mismatch_sensor.source_{data_type}")
+    assert issue is not None
+    assert issue.translation_key == "unit_mismatch"
+    assert issue.severity == ir.IssueSeverity.WARNING
+
+
+# r[verify fwd.unit.recovery]
+async def test_publish_state_resolves_repair_issue_on_fix(
+    hass: HomeAssistant,
+) -> None:
+    """Property: When a previously unsupported unit becomes supported again.
+
+    (e.g., the user updates the mapping to point to a template helper
+    with the correct unit), publish_state MUST resolve the repair issue
+    and resume publishing.
+    """
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+    mock_client = MagicMock()
+    hub._client = mock_client
+
+    _handle_component_config_helper(
+        hub,
+        "openWB/system/device/1/component/1/config",
+        {"name": "PV", "type": "pv"},
+    )
+    hub.components["pv_1"].data_points["openWB/set/pv/1/get/power"] = "sensor.source"
+
+    # First call with unsupported unit creates repair issue
+    hub.publish_state("sensor.source", "100", "°C")
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue("openwb", "unit_mismatch_sensor.source_power")
+
+    # Second call with supported unit resolves issue and publishes
+    hub.publish_state("sensor.source", "2500", "kW")
+    assert issues.async_get_issue("openwb", "unit_mismatch_sensor.source_power") is None
+    mock_client.publish.assert_called_once_with(
+        "openWB/set/pv/1/get/power", "2500000.0", qos=1, retain=True
+    )
+
+
+# r[verify fwd.unit.init]
+async def test_publish_state_no_client_skips_gracefully(
+    hass: HomeAssistant,
+) -> None:
+    """Property: For ANY call to publish_state with unsupported unit when.
+
+    _client is None, the Hub MUST NOT raise an exception.
+    """
+    entry = MockConfigEntry(
+        domain="openwb",
+        data={CONF_HOST: "192.168.1.100", CONF_PORT: 1883},
+    )
+    entry.add_to_hass(hass)
+
+    hub = Hub(hass, entry)
+    hub._client = None
+
+    hub.publish_state("sensor.source", "100", "°C")

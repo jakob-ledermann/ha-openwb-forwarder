@@ -19,7 +19,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenWBConfigEntry) -> bo
 
     await hass.config_entries.async_forward_entry_setups(entry, _PLATFORMS)
 
-    # r[fwd.event]
+    # r[fwd.event] r[fwd.unit.detect]
     @callback
     def _state_publisher(evt: Event[EventStateChangedData]) -> None:
         """Publish the state of an entity to the MQTT broker."""
@@ -30,7 +30,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenWBConfigEntry) -> bo
         # r[fwd.filter]
         for component in hub_instance.components.values():
             if entity_id in component.data_points.values():
-                hub_instance.publish_state(entity_id, new_state.state)
+                unit = new_state.attributes.get("unit_of_measurement")
+                hub_instance.publish_state(entity_id, new_state.state, unit)
                 return
 
     unsub_listener = hass.bus.async_listen(EVENT_STATE_CHANGED, _state_publisher)
