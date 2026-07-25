@@ -2,13 +2,13 @@
 
 from unittest.mock import AsyncMock, patch
 
-import pytest
-
-from homeassistant.components.openwb.hub import (
+from custom_components.openwb.hub import (
     SIGNAL_COMPONENT_DISCOVERED,
     ForwardedComponent,
     Hub,
 )
+import pytest
+
 from homeassistant.const import (
     CONF_HOST,
     CONF_PORT,
@@ -39,7 +39,7 @@ async def _setup_with_hub(
     entry.runtime_data = hub
 
     with (
-        patch("homeassistant.components.openwb.Hub", return_value=hub),
+        patch("custom_components.openwb.Hub", return_value=hub),
         patch.object(hub, "async_setup", new_callable=AsyncMock),
     ):
         assert await hass.config_entries.async_setup(entry.entry_id)

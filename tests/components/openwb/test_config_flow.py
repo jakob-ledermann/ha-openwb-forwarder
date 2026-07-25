@@ -2,12 +2,12 @@
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from custom_components.openwb.config_flow import CannotConnect, validate_input
+from custom_components.openwb.const import DOMAIN
+from custom_components.openwb.hub import ForwardedComponent, Hub
 import pytest
 
 from homeassistant import config_entries
-from homeassistant.components.openwb.config_flow import CannotConnect, validate_input
-from homeassistant.components.openwb.const import DOMAIN
-from homeassistant.components.openwb.hub import ForwardedComponent, Hub
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -55,7 +55,7 @@ async def test_form(
     }
 
     with patch(
-        "homeassistant.components.openwb.config_flow.validate_input",
+        "custom_components.openwb.config_flow.validate_input",
         return_value={"title": f"OpenWB ({host})"},
     ):
         result = await hass.config_entries.flow.async_configure(
@@ -85,7 +85,7 @@ async def test_form_cannot_connect(
     )
 
     with patch(
-        "homeassistant.components.openwb.config_flow.validate_input",
+        "custom_components.openwb.config_flow.validate_input",
         side_effect=CannotConnect,
     ):
         result = await hass.config_entries.flow.async_configure(
@@ -97,7 +97,7 @@ async def test_form_cannot_connect(
     assert result["errors"] == {"base": "cannot_connect"}
 
     with patch(
-        "homeassistant.components.openwb.config_flow.validate_input",
+        "custom_components.openwb.config_flow.validate_input",
         return_value={"title": "OpenWB (192.168.1.100)"},
     ):
         result = await hass.config_entries.flow.async_configure(
@@ -127,7 +127,7 @@ async def test_form_unexpected_exception(
     )
 
     with patch(
-        "homeassistant.components.openwb.config_flow.validate_input",
+        "custom_components.openwb.config_flow.validate_input",
         side_effect=RuntimeError("boom"),
     ):
         result = await hass.config_entries.flow.async_configure(
@@ -165,7 +165,7 @@ async def test_reauth_flow_unexpected_exception(
     )
 
     with patch(
-        "homeassistant.components.openwb.config_flow.validate_input",
+        "custom_components.openwb.config_flow.validate_input",
         side_effect=RuntimeError("boom"),
     ):
         result = await hass.config_entries.flow.async_configure(
@@ -187,7 +187,7 @@ async def test_validate_input_connects_and_disconnects(
     """Property: For ANY call to validate_input with valid MQTT credentials, the function MUST connect to the broker, disconnect, and return a title containing the host."""
     mock_client = MagicMock()
     with patch(
-        "homeassistant.components.openwb.config_flow.mqtt.Client",
+        "custom_components.openwb.config_flow.mqtt.Client",
         return_value=mock_client,
     ):
         result = await validate_input(
@@ -213,7 +213,7 @@ async def test_validate_input_without_auth(
     """Property: For ANY call to validate_input without credentials, the function MUST NOT call username_pw_set."""
     mock_client = MagicMock()
     with patch(
-        "homeassistant.components.openwb.config_flow.mqtt.Client",
+        "custom_components.openwb.config_flow.mqtt.Client",
         return_value=mock_client,
     ):
         result = await validate_input(
@@ -236,7 +236,7 @@ async def test_validate_input_connection_refused(
     mock_client.connect.side_effect = ConnectionRefusedError
     with (
         patch(
-            "homeassistant.components.openwb.config_flow.mqtt.Client",
+            "custom_components.openwb.config_flow.mqtt.Client",
             return_value=mock_client,
         ),
         pytest.raises(CannotConnect),
@@ -344,7 +344,7 @@ async def test_form_unique_id(
     )
 
     with patch(
-        "homeassistant.components.openwb.config_flow.validate_input",
+        "custom_components.openwb.config_flow.validate_input",
         return_value={"title": f"OpenWB ({existing_host})"},
     ):
         result = await hass.config_entries.flow.async_configure(
@@ -386,7 +386,7 @@ async def test_form_optional_auth(
     )
 
     with patch(
-        "homeassistant.components.openwb.config_flow.validate_input",
+        "custom_components.openwb.config_flow.validate_input",
         return_value={"title": "OpenWB (192.168.1.100)"},
     ):
         result = await hass.config_entries.flow.async_configure(
@@ -433,7 +433,7 @@ async def test_reauth_flow(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> 
     assert result["step_id"] == "reauth_confirm"
 
     with patch(
-        "homeassistant.components.openwb.config_flow.validate_input",
+        "custom_components.openwb.config_flow.validate_input",
         return_value={"title": "OpenWB (192.168.1.100)"},
     ):
         result = await hass.config_entries.flow.async_configure(
@@ -558,7 +558,7 @@ async def test_reauth_flow_cannot_connect(
     )
 
     with patch(
-        "homeassistant.components.openwb.config_flow.validate_input",
+        "custom_components.openwb.config_flow.validate_input",
         side_effect=CannotConnect,
     ):
         result = await hass.config_entries.flow.async_configure(

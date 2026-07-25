@@ -4,10 +4,10 @@ import json
 from typing import Any
 from unittest.mock import MagicMock, patch
 
+from custom_components.openwb.hub import Hub
 import paho.mqtt.client as mqtt
 import pytest
 
-from homeassistant.components.openwb.hub import Hub
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
@@ -578,9 +578,7 @@ async def test_handle_component_removal(
     )
     assert comp_key in hub.components
 
-    with patch(
-        "homeassistant.components.openwb.hub.async_dispatcher_send"
-    ) as mock_dispatch:
+    with patch("custom_components.openwb.hub.async_dispatcher_send") as mock_dispatch:
         await hub._handle_component_removal(comp_key)
 
     assert comp_key not in hub.components
@@ -608,9 +606,7 @@ async def test_handle_component_removal_unknown_key(
 
     hub = Hub(hass, entry)
 
-    with patch(
-        "homeassistant.components.openwb.hub.async_dispatcher_send"
-    ) as mock_dispatch:
+    with patch("custom_components.openwb.hub.async_dispatcher_send") as mock_dispatch:
         await hub._handle_component_removal("nonexistent_key")
 
     mock_dispatch.assert_not_called()
@@ -1028,7 +1024,7 @@ async def test_connect_failure_raises_config_entry_not_ready(
 
     hub = Hub(hass, entry)
 
-    with patch("homeassistant.components.openwb.hub.mqtt.Client") as mock_client_cls:
+    with patch("custom_components.openwb.hub.mqtt.Client") as mock_client_cls:
         mock_client = mock_client_cls.return_value
         mock_client.connect.side_effect = OSError("Connection refused")
 
@@ -1129,7 +1125,7 @@ async def test_on_disconnect_logs_warning(hass: HomeAssistant) -> None:
     mock_client = MagicMock()
     hub._client = mock_client
 
-    with patch("homeassistant.components.openwb.hub._LOGGER") as mock_logger:
+    with patch("custom_components.openwb.hub._LOGGER") as mock_logger:
         hub._on_disconnect(mock_client, None, None, None, None)
         mock_logger.warning.assert_called_once()
 
@@ -1264,7 +1260,7 @@ async def test_connect_mqtt_with_credentials(
 
     hub = Hub(hass, entry)
 
-    with patch("homeassistant.components.openwb.hub.mqtt.Client") as mock_client_cls:
+    with patch("custom_components.openwb.hub.mqtt.Client") as mock_client_cls:
         mock_client = mock_client_cls.return_value
         mock_client.connect.return_value = None
 

@@ -2,10 +2,10 @@
 
 from unittest.mock import MagicMock, patch
 
+from custom_components.openwb.hub import Hub
 import paho.mqtt.client as mqtt
 import pytest
 
-from homeassistant.components.openwb.hub import Hub
 from homeassistant.const import CONF_HOST, CONF_PORT, EVENT_STATE_CHANGED
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.event import EventStateChangedData
@@ -190,9 +190,7 @@ async def test_setup_entry_wires_event_forwarding(
     entry.add_to_hass(hass)
 
     mock_client = MagicMock()
-    with patch(
-        "homeassistant.components.openwb.hub.mqtt.Client", return_value=mock_client
-    ):
+    with patch("custom_components.openwb.hub.mqtt.Client", return_value=mock_client):
         assert await hass.config_entries.async_setup(entry.entry_id)
 
     hub = entry.runtime_data

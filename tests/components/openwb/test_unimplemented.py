@@ -14,18 +14,17 @@ from pathlib import Path
 import re
 from unittest.mock import AsyncMock, patch
 
+from custom_components.openwb.hub import Hub
 import pytest
 
-from homeassistant.components.openwb.hub import Hub
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import DATA_ENTITY_PLATFORM
 
 from tests.common import MockConfigEntry
 
-SOURCE_DIR = (
-    Path(__file__).resolve().parents[3] / "homeassistant" / "components" / "openwb"
-)
+SOURCE_DIR = Path(__file__).resolve().parents[3] / "custom_components" / "openwb"
+REPO_ROOT = Path(__file__).resolve().parents[3]
 TEST_DIR = Path(__file__).resolve().parent
 
 
@@ -49,7 +48,7 @@ async def test_runtime_data_is_hub_instance(hass: HomeAssistant) -> None:
     entry.add_to_hass(hass)
 
     with patch(
-        "homeassistant.components.openwb.Hub.async_setup",
+        "custom_components.openwb.Hub.async_setup",
         new_callable=AsyncMock,
     ):
         assert await hass.config_entries.async_setup(entry.entry_id)
@@ -201,7 +200,7 @@ def test_manifest_declares_dependencies() -> None:
 # r[verify hacs.metadata]
 def test_hacs_metadata_file_exists() -> None:
     """Property: The integration MUST include a hacs.json file with required metadata."""
-    hacs_path = SOURCE_DIR / "hacs.json"
+    hacs_path = REPO_ROOT / "hacs.json"
     assert hacs_path.exists(), "hacs.json not found in integration directory"
 
     hacs_data = json.loads(hacs_path.read_text())
@@ -311,7 +310,7 @@ async def test_removed_component_removes_entities(hass: HomeAssistant) -> None:
     entry.runtime_data = hub
 
     with (
-        patch("homeassistant.components.openwb.Hub", return_value=hub),
+        patch("custom_components.openwb.Hub", return_value=hub),
         patch.object(hub, "async_setup", new_callable=AsyncMock),
     ):
         assert await hass.config_entries.async_setup(entry.entry_id)
@@ -368,7 +367,7 @@ def test_native_component_preference_documented() -> None:
     statement recommending that users prefer the OpenWB2's built-in
     component support over this integration when native support exists.
     """
-    readme_path = SOURCE_DIR / "README.md"
+    readme_path = REPO_ROOT / "README.md"
     if not readme_path.exists():
         pytest.fail("README.md not found")
 
@@ -403,7 +402,7 @@ def test_documented_compatible_firmware() -> None:
     """
     firmware_pattern = r"\d+\.\d+\.\d+"
 
-    readme_path = SOURCE_DIR / "README.md"
+    readme_path = REPO_ROOT / "README.md"
     if readme_path.exists():
         readme_content = readme_path.read_text()
         if re.search(firmware_pattern, readme_content):
