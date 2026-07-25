@@ -14,6 +14,7 @@ The OpenWB integration helps Home Assistant users forward energy data — PV pro
 - [HA Entity Registry](https://developers.home-assistant.io/docs/entity_registry_index/) — Entity unique_id persistence, entity ID stability, and device grouping.
 - [HA Event Listeners](https://developers.home-assistant.io/docs/integration_listen_events/) — State change event handling and entity filtering.
 - [HA Repair Issues](https://developers.home-assistant.io/docs/core/platform/repairs/) — Issue creation, actionable repairs, and RepairsFlow.
+- [HA State Attributes](https://developers.home-assistant.io/docs/core/entity/state-object/) — How `unit_of_measurement` is stored in entity state attributes.
 - [HA FAQ unique_id](https://www.home-assistant.io/faq/unique_id/) — Entity ID stability and customization persistence.
 - [openWB2mqtt](https://github.com/a529987659852/openwb2mqtt) — Community MQTT bridge for OpenWB2, firmware compatibility notes and issues.
 
@@ -28,6 +29,8 @@ The OpenWB integration helps Home Assistant users forward energy data — PV pro
 | Entity mapping | The user-configured association between an HA sensor entity and a component data point, stored in `config_entry.options`. |
 | Stable identifier | A device-unique value (serial number, MAC, UUID) used as the base for HA entity unique_ids to preserve history across reconfigurations. |
 | Forwarding | The act of writing HA entity state values to the wallbox's MQTT set-topics so the wallbox can use them for charge decisions. |
+| Unit of measurement | The HA state attribute indicating the physical unit of an entity's state value (e.g., "W", "kWh", "%"). Stored in `state.attributes["unit_of_measurement"]`. |
+| Conversion factor | The multiplier applied to a source value to convert it from the source unit to the target unit (e.g., 1000 for kW→W). |
 | Native support | A component that the wallbox can read directly via Modbus, HTTP, or other built-in protocols without needing HA to forward data. |
 
 ## Requirements
@@ -62,6 +65,23 @@ r[cfg.test] The configuration flow MUST test MQTT connectivity before creating t
 r[cfg.unique] The configuration flow MUST prevent duplicate config entries for the same broker host.
 
 > **Why:** Multiple config entries for the same wallbox would cause duplicate MQTT subscriptions and duplicate state forwarding, which wastes resources and can cause confusing behavior in the UI (e.g., duplicate entities). Unique ID enforcement prevents accidental duplication.
+
+r[cfg.unit.validate] When the user selects an entity for a data point in the options flow, the integration MUST validate the entity's `unit_of_measurement` against the accepted units for that data type (as defined in r[fwd.unit.rules]).
+
+> **Why:** Validating at configuration time gives the user immediate feedback about unit mismatches rather than discovering the problem later when the wallbox receives incorrect data.
+
+r[cfg.unit.error] If the selected entity's unit is not accepted, the integration MUST show a per-field error on that data point's selector, including the entity ID, the detected unit, and the expected unit.
+
+> **Why:** Per-field errors clearly indicate which mapping is problematic and what the user needs to fix. The error message should guide the user to create a template helper entity to perform the conversion manually.
+> ([HA Options Flow](https://developers.home-assistant.io/docs/data_entry_flow/) — per-field errors via `errors` dict on `async_show_form`)
+
+r[cfg.unit.none] If the selected entity has no `unit_of_measurement` attribute, the integration MUST treat the value as already in the expected unit (conversion factor = 1).
+
+> **Why:** Some entities (particularly custom integrations or template entities) may not declare a unit_of_measurement even though the numeric value is correct. Treating these as already-correct avoids unnecessary rejection while still validating entities with explicit units.
+
+r[cfg.unit.revalidate] When the options flow is opened, the integration MUST re-validate the `unit_of_measurement` of all previously selected entities and reflect any changes in the form (e.g., showing errors for entities whose units have become unsupported).
+
+> **Why:** A unit that was valid at configuration time may become invalid later (e.g., if the source entity changes its unit after a device reconfiguration). Re-validating on options flow open ensures the user sees current status and can fix problems without needing to remove and re-add the integration.
 
 ### MQTT Connection
 
@@ -163,6 +183,44 @@ r[fwd.match] When a tracked entity's state changes, the integration MUST publish
 
 > **Why:** A single HA entity may be the data source for multiple wallbox components (e.g., a shared power sensor feeding both a PV and a battery topic). The integration must fan out the state change to all matching topics, not just the first one found. Conversely, if an entity is tracked but not currently mapped to any topic, the integration should not error or log excessively — the mapping may be temporarily empty during configuration.
 
+r[fwd.unit.detect] The integration MUST detect the source entity's `unit_of_measurement` from its HA state attributes at each state change event.
+
+> **Why:** The wallbox expects specific units for each data type (W for power, Wh for energy, % for SOC). Source entities may report in different units (kW, kWh). Detecting the unit at every state change handles cases where the unit changes after configuration (e.g., template entities, entity customization overrides).
+> ([HA State Attributes](https://developers.home-assistant.io/docs/core/entity/state-object/) — `unit_of_measurement` in state attributes)
+
+r[fwd.unit.convert] The integration MUST convert source entity values from their detected unit to the wallbox's expected unit before publishing to MQTT.
+
+> **Why:** Without conversion, a PV inverter reporting 2.5 kW would be forwarded as 2.5 instead of 2500 W, causing the wallbox to dramatically underestimate available solar power and make incorrect charging decisions.
+
+r[fwd.unit.rules] The integration MUST apply these conversion factors based on the source unit:
+
+| Data type (topic suffix) | Expected wallbox unit | Accepted source units |
+|---|---|---|
+| `power` | W | W (×1), kW (×1000), MW (×1000000) |
+| `imported`, `exported` | Wh | Wh (×1), kWh (×1000), MWh (×1000000) |
+| `soc` | % | % (×1) |
+
+> **Why:** These are the standard SI unit progressions for power and energy measurements commonly used in HA sensor entities. The conversion factors are deterministic and well-defined.
+> ([OpenWB2 MQTT API](https://wiki.openwb.de/doku.php?id=openwb%3Avc%3A2.2.0%3Aapi) — expected units per topic)
+
+r[fwd.unit.unsupported] If the source entity's `unit_of_measurement` is not in the accepted set for its data type (as defined in r[fwd.unit.rules]), the integration MUST NOT publish to that MQTT topic for that data point.
+
+> **Why:** Publishing a value in the wrong unit (e.g., temperature in °C to a power topic) would cause the wallbox to make nonsensical charging decisions. Silently passing through an unknown unit is worse than not publishing at all — the user is alerted to the problem via a repair issue (r[fwd.unit.repair]) and can fix it.
+
+r[fwd.unit.repair] When a source entity's `unit_of_measurement` is not in the accepted set for its data type, the integration MUST create a repair issue that includes the entity ID, the detected unit, the expected unit, and the data point name. The repair issue MUST be actionable, providing a direct action that opens the integration options flow.
+
+> **Why:** A repair issue alerts the user to the problem at the time it occurs, rather than requiring them to discover it by inspecting the wallbox or MQTT logs. Making it actionable reduces friction — the user can click through to fix the mapping immediately. The issue must include enough context for the user to understand what went wrong and what to do about it (create a template helper entity to convert the unit).
+> ([HA Repair Issues](https://developers.home-assistant.io/docs/core/platform/repairs/) — `ir.async_create_issue` with `translation_key`)
+
+r[fwd.unit.recovery] When a previously unsupported unit becomes supported again (e.g., the user updates the mapping to point to a template helper with the correct unit, or the source entity's unit changes back), the integration MUST resolve the repair issue by deleting it from the issue registry, and MUST resume publishing to the affected MQTT topic.
+
+> **Why:** Leaving a stale repair issue after the problem is fixed creates confusion — the user sees a warning for something that no longer needs attention. Resolving the issue and resuming publish provides immediate confirmation that the fix worked.
+> ([HA Issue Registry](https://developers.home-assistant.io/docs/core/platform/repairs/) — `ir.async_delete_issue`)
+
+r[fwd.unit.init] After saving entity mappings in the options flow, the integration MUST immediately publish the current state of all configured entities to their MQTT topics.
+
+> **Why:** Without immediate publish, the wallbox stays stale until the next state change event. If a sensor updates infrequently (e.g., daily energy totals), the wallbox could wait hours or days before receiving the current value.
+
 ### Sensor Entities
 
 r[sen.pv] The integration MUST create sensor entities for PV power and energy.
@@ -190,6 +248,14 @@ r[sen.device] All sensor entities MUST be associated with their parent device.
 r[sen.unit] Sensor entities MUST have appropriate units (W, Wh, %, km).
 
 > **Why:** Correct units enable HA's unit conversion system, energy dashboard integration, and proper display in the UI. Without units, values are ambiguous and cannot be used in energy calculations or compared across systems.
+
+r[sen.unit.convert] The sensor entity's `native_value` MUST apply the same unit conversion as defined in r[fwd.unit.rules], ensuring the HA entity state matches the value forwarded to the wallbox.
+
+> **Why:** If the HA sensor shows 2.5 (kW) but the wallbox receives 2500 (W), the user sees inconsistent values between HA and the wallbox UI. Converting in both places ensures consistency.
+
+r[sen.unit.avail] When the source entity's `unit_of_measurement` is not in the accepted set for its data type, the sensor entity MUST report as unavailable.
+
+> **Why:** Displaying a converted value when the conversion is impossible would be misleading. Marking the sensor as unavailable signals to the user that the data point is not being forwarded correctly and needs attention (see r[fwd.unit.repair]).
 
 ### Entity Management
 
@@ -370,6 +436,8 @@ The options flow presents a structured form grouped by component type:
 
 The entity selectors use HA's `EntitySelector` with `domain: sensor` to present a searchable dropdown of all available sensor entities. The user picks the matching entity for each data point.
 
+After the user selects an entity, the integration validates its `unit_of_measurement` against the expected unit for that data type (r[cfg.unit.validate]). If the unit is unsupported, a per-field error is shown (r[cfg.unit.error]) and the user is prompted to create a template helper entity to perform the conversion manually.
+
 #### Removal
 
 When a component disappears from MQTT discovery (e.g., a PV inverter is decommissioned):
@@ -440,28 +508,27 @@ r[hacs.metadata] The integration MUST include a `hacs.json` file with required H
 
 ### Open: Unit of Measurement
 
-> The integration currently passes through the raw state value from HA entities
-> without unit conversion. If the HA entity reports in kW but the wallbox
-> expects W (or vice versa), the forwarded value will be incorrect.
+> **Resolved.** The open questions about unit conversion have been answered
+> through codebase exploration and design analysis:
 >
-> The ideal solution is automatic unit conversion with user visibility:
-> convert units where needed, display the performed calculation in the UI,
-> and allow the user to override or supply their own computation.
->
-> Feasibility depends on answering these questions:
->
-> 1. **Can we detect unit mismatches automatically?** Does HA expose the
->    entity's unit in a reliable, standardized way that can be compared
->    against the wallbox's expected unit?
-> 2. **How fixed are the wallbox's unit requirements?** Are the expected
->    units documented and immutable per topic, or do they vary by firmware
->    version or configuration?
+> 1. **Can we detect unit mismatches automatically?** Yes. HA entities
+>    expose `unit_of_measurement` in their state attributes, which is
+>    reliable and standardized across all sensor entities.
+> 2. **How fixed are the wallbox's unit requirements?** The wallbox
+>    expects W for power topics, Wh for energy topics, and % for SOC
+>    topics. These are documented in the MQTT API and are immutable.
 > 3. **Does HA provide a UI mechanism for users to configure manual
->    computation?** (e.g., template entities, helper entities, or the
->    options flow for custom formulas.)
+>    computation?** Yes. Template helper entities can perform arbitrary
+>    unit conversions. Users can create a template entity that converts
+>    their source entity's value to the expected unit, then map that
+>    template entity in the options flow.
 > 4. **Can we display generated conversions in the same UI interface?**
->    Is there an HA pattern for showing derived values alongside raw
->    values within an integration's options flow or entity attributes?
+>    The options flow shows per-field errors when a unit mismatch is
+>    detected, guiding the user to create a template helper. The sensor
+>    entity's `native_value` applies the same conversion as the MQTT
+>    publish, ensuring consistency between HA and the wallbox.
 >
-> Some of these may be answerable from HA documentation alone; others may
-> require experimental sub-projects to confirm behavior in practice.
+> Requirements addressing this topic: `r[fwd.unit.*]`, `r[cfg.unit.*]`,
+> `r[sen.unit.*]`.
+>
+> No open questions remain about unit conversion at this time.

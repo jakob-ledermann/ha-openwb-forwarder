@@ -81,11 +81,18 @@
     "new_component_unconfigured": {
       "description": "The following components have been discovered but are not yet configured: {components}. Please configure the data point mappings in the integration options.",
       "title": "New components discovered"
+    },
+    "unit_mismatch": {
+      "description": "Entity \"{entity_id}\" reports in {source_unit}, which is not supported for {data_point}. The wallbox expects {expected_unit}. Create a template helper to convert the value, then update the mapping in the integration options.",
+      "title": "Unsupported unit for {data_point}"
     }
   },
   "options": {
     "abort": {
       "no_components": "No components discovered yet. Please wait for MQTT discovery to complete."
+    },
+    "error": {
+      "unsupported_unit": "Entity \"{entity_id}\" reports in {source_unit}, which is not supported. Create a template helper to convert to {expected_unit}."
     },
     "step": {
       "init": {
